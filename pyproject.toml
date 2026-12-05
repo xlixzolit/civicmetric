@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "civicmetric"
+version = "0.2.0"
+description = "Open-source mathematical toolkit for public fiscal auditing, technocratic competency scoring, policy outcome evaluation, and conflict-of-interest network analysis."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+  {name = "CivicMetric Contributors"}
+]
+keywords = [
+  "civic-tech",
+  "public-finance",
+  "benford-law",
+  "anti-corruption",
+  "governance",
+  "network-analysis",
+  "statistics",
+  "audit",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Topic :: Office/Business :: Financial",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+civicmetric = "civicmetric.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/xlixzolit/civicmetric"
+Repository = "https://github.com/xlixzolit/civicmetric"
+Issues = "https://github.com/xlixzolit/civicmetric/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
