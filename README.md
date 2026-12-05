@@ -1,6 +1,7 @@
 # civicmetric
 
 [![CI](https://github.com/xlixzolit/civicmetric/actions/workflows/ci.yml/badge.svg)](https://github.com/xlixzolit/civicmetric/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/civicmetric.svg)](https://pypi.org/project/civicmetric/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -42,6 +43,12 @@
 ## Installation
 
 Requires Python 3.10+. **Zero external runtime dependencies.**
+
+```bash
+pip install civicmetric
+```
+
+For local editable installation from source:
 
 ```bash
 pip install -e .
