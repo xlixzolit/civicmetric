@@ -1,0 +1,129 @@
+{
+  "entity_name": "Regional Infrastructure & Public Works Agency (Synthetic Demo)",
+  "sensitive_targets": ["VIP-GOVERNOR", "VND-ALFA", "VND-BETA"],
+  "officials": [
+    {
+      "official_id": "OFF-01",
+      "name": "Agency Head A",
+      "institution": "Public Works Agency",
+      "role": "Head of Agency",
+      "institution_domains": ["civil_engineering", "urban_planning", "public_finance"],
+      "education_fields": ["political_science"],
+      "education_level": "bachelor",
+      "relevant_years": 1.0,
+      "total_career_years": 12.0,
+      "source_url": "https://example.go.id/demo/profiles/off-01"
+    },
+    {
+      "official_id": "OFF-02",
+      "name": "Chief Planning Engineer B",
+      "institution": "Public Works Agency",
+      "role": "Director of Infrastructure Planning",
+      "institution_domains": ["civil_engineering", "urban_planning", "public_finance"],
+      "education_fields": ["civil_engineering", "urban_planning"],
+      "education_level": "master",
+      "relevant_years": 11.0,
+      "total_career_years": 13.0,
+      "source_url": "https://example.go.id/demo/profiles/off-02"
+    }
+  ],
+  "policies": [
+    {
+      "program_id": "PRG-ROAD-2025",
+      "name": "District Arterial Road Rehabilitation (km)",
+      "institution": "Public Works Agency",
+      "budget_allocated": "Rp 45.000.000.000",
+      "budget_realized": "Rp 43.200.000.000",
+      "baseline_metric": 10.0,
+      "target_metric": 60.0,
+      "actual_metric": 31.0,
+      "higher_is_better": true,
+      "source_url": "https://example.go.id/demo/lakip/prg-road-2025"
+    },
+    {
+      "program_id": "PRG-DRAIN-2025",
+      "name": "Flood Mitigation Drainage Upgrade (zones)",
+      "institution": "Public Works Agency",
+      "budget_allocated": "Rp 18.000.000.000",
+      "budget_realized": "Rp 16.500.000.000",
+      "baseline_metric": 2.0,
+      "target_metric": 12.0,
+      "actual_metric": 11.0,
+      "higher_is_better": true,
+      "source_url": "https://example.go.id/demo/lakip/prg-drain-2025"
+    }
+  ],
+  "relations": [
+    {
+      "source_id": "OFF-01",
+      "target_id": "VIP-GOVERNOR",
+      "relation_type": "FAMILY",
+      "weight": 1.0,
+      "source_url": "https://example.go.id/demo/public-registry/rel-1"
+    },
+    {
+      "source_id": "OFF-01",
+      "target_id": "VND-ALFA",
+      "relation_type": "VENDOR_LINK",
+      "weight": 0.9,
+      "source_url": "https://example.go.id/demo/beneficial-ownership/rel-2"
+    },
+    {
+      "source_id": "OFF-02",
+      "target_id": "OFF-01",
+      "relation_type": "DELIBERATION",
+      "weight": 0.5,
+      "source_url": "https://example.go.id/demo/minutes/rel-3"
+    }
+  ],
+  "background_signals": [
+    {
+      "official_id": "OFF-01",
+      "category": "audit_finding",
+      "severity": 0.65,
+      "description": "Unresolved procurement documentation finding in regional audit.",
+      "year": 2025,
+      "source_url": "https://example.go.id/demo/audit/finding-2025"
+    },
+    {
+      "official_id": "OFF-02",
+      "category": "transparency_award",
+      "severity": 0.4,
+      "description": "Open engineering specification publication recognition.",
+      "year": 2025,
+      "source_url": "https://example.go.id/demo/awards/open-spec-2025"
+    }
+  ],
+  "wealth_records": [
+    {
+      "official_id": "OFF-01",
+      "wealth_before": "Rp 1.800.000.000",
+      "wealth_after": "Rp 7.400.000.000",
+      "years_in_office": 3.0,
+      "estimated_official_income_total": "Rp 1.500.000.000",
+      "peer_group": "agency_head",
+      "source_url": "https://example.go.id/demo/lhkpn/off-01"
+    },
+    {
+      "official_id": "OFF-02",
+      "wealth_before": "Rp 1.200.000.000",
+      "wealth_after": "Rp 1.750.000.000",
+      "years_in_office": 3.0,
+      "estimated_official_income_total": "Rp 1.100.000.000",
+      "peer_group": "director",
+      "source_url": "https://example.go.id/demo/lhkpn/off-02"
+    }
+  ],
+  "fiscal_transactions": [
+    {"tx_id": "TX-01", "category": "road", "amount": "Rp 1.150.000.000", "month": 2, "vendor_id": "VND-ALFA", "hps_estimate": "Rp 1.160.000.000", "source_url": "https://example.go.id/demo/lpse/tx-01"},
+    {"tx_id": "TX-02", "category": "road", "amount": "Rp 1.420.000.000", "month": 3, "vendor_id": "VND-BETA", "hps_estimate": "Rp 1.500.000.000", "source_url": "https://example.go.id/demo/lpse/tx-02"},
+    {"tx_id": "TX-03", "category": "road", "amount": "Rp 1.280.000.000", "month": 5, "vendor_id": "VND-ALFA", "hps_estimate": "Rp 1.290.000.000", "source_url": "https://example.go.id/demo/lpse/tx-03"},
+    {"tx_id": "TX-04", "category": "road", "amount": "Rp 1.350.000.000", "month": 6, "vendor_id": "VND-GAMMA", "hps_estimate": "Rp 1.480.000.000", "source_url": "https://example.go.id/demo/lpse/tx-04"},
+    {"tx_id": "TX-05", "category": "road", "amount": "Rp 1.220.000.000", "month": 8, "vendor_id": "VND-ALFA", "hps_estimate": "Rp 1.230.000.000", "source_url": "https://example.go.id/demo/lpse/tx-05"},
+    {"tx_id": "TX-06", "category": "road", "amount": "Rp 8.900.000.000", "month": 12, "vendor_id": "VND-ALFA", "hps_estimate": "Rp 8.950.000.000", "source_url": "https://example.go.id/demo/lpse/tx-06"},
+    {"tx_id": "TX-07", "category": "drainage", "amount": "Rp 910.000.000", "month": 4, "vendor_id": "VND-DELTA", "hps_estimate": "Rp 1.020.000.000", "source_url": "https://example.go.id/demo/lpse/tx-07"},
+    {"tx_id": "TX-08", "category": "drainage", "amount": "Rp 960.000.000", "month": 7, "vendor_id": "VND-BETA", "hps_estimate": "Rp 1.050.000.000", "source_url": "https://example.go.id/demo/lpse/tx-08"},
+    {"tx_id": "TX-09", "category": "drainage", "amount": "Rp 980.000.000", "month": 11, "vendor_id": "VND-ALFA", "hps_estimate": "Rp 985.000.000", "source_url": "https://example.go.id/demo/lpse/tx-09"},
+    {"tx_id": "TX-10", "category": "drainage", "amount": "Rp 950.000.000", "month": 12, "vendor_id": "VND-ALFA", "hps_estimate": "Rp 955.000.000", "source_url": "https://example.go.id/demo/lpse/tx-10"}
+  ]
+}

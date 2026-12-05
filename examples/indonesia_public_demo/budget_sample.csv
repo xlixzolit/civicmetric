@@ -1,0 +1,11 @@
+tx_id,institution,region,category,amount,month,vendor_id,hps_estimate,source_url
+TX-01,Public Works Agency,West Java,road,"Rp 1.150.000.000",2,VND-ALFA,"Rp 1.160.000.000",https://example.go.id/demo/lpse/tx-01
+TX-02,Public Works Agency,West Java,road,"Rp 1.420.000.000",3,VND-BETA,"Rp 1.500.000.000",https://example.go.id/demo/lpse/tx-02
+TX-03,Public Works Agency,West Java,road,"Rp 1.280.000.000",5,VND-ALFA,"Rp 1.290.000.000",https://example.go.id/demo/lpse/tx-03
+TX-04,Public Works Agency,West Java,road,"Rp 1.350.000.000",6,VND-GAMMA,"Rp 1.480.000.000",https://example.go.id/demo/lpse/tx-04
+TX-05,Public Works Agency,West Java,road,"Rp 1.220.000.000",8,VND-ALFA,"Rp 1.230.000.000",https://example.go.id/demo/lpse/tx-05
+TX-06,Public Works Agency,West Java,road,"Rp 8.900.000.000",12,VND-ALFA,"Rp 8.950.000.000",https://example.go.id/demo/lpse/tx-06
+TX-07,Public Works Agency,West Java,drainage,"Rp 910.000.000",4,VND-DELTA,"Rp 1.020.000.000",https://example.go.id/demo/lpse/tx-07
+TX-08,Public Works Agency,West Java,drainage,"Rp 960.000.000",7,VND-BETA,"Rp 1.050.000.000",https://example.go.id/demo/lpse/tx-08
+TX-09,Public Works Agency,West Java,drainage,"Rp 980.000.000",11,VND-ALFA,"Rp 985.000.000",https://example.go.id/demo/lpse/tx-09
+TX-10,Public Works Agency,West Java,drainage,"Rp 950.000.000",12,VND-ALFA,"Rp 955.000.000",https://example.go.id/demo/lpse/tx-10
