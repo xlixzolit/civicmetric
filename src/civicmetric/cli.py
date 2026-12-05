@@ -19,7 +19,7 @@ from .composite import compute_composite_index
 from .fiscal import evaluate_fiscal_audit
 from .network import evaluate_network_risk
 from .policy import evaluate_policies
-from .report import to_json, to_markdown
+from .report import to_json, to_markdown, to_terminal
 from .schemas import (
     BackgroundSignal,
     EducationRecord,
@@ -275,12 +275,12 @@ def main(argv: list[str] | None = None) -> int:
     p_fiscal = sub.add_parser("fiscal", help="Run statistical fiscal audit on a CSV file.")
     p_fiscal.add_argument("csv_path", type=Path, help="Path to budget/procurement CSV file.")
     p_fiscal.add_argument("--entity", default="Public Budget", help="Entity/region name.")
-    p_fiscal.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_fiscal.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_fiscal.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
     p_audit = sub.add_parser("audit", help="Run full 6-module governance audit on a JSON bundle.")
     p_audit.add_argument("json_path", type=Path, help="Path to audit bundle JSON file.")
-    p_audit.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_audit.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_audit.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
     p_djpk = sub.add_parser(
@@ -289,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_djpk.add_argument("xls_path", type=Path, help="Path to DJPK APBD .xls file.")
     p_djpk.add_argument("--entity", default="DJPK APBD", help="Region/entity label.")
-    p_djpk.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_djpk.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_djpk.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
     p_ocds = sub.add_parser(
@@ -298,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_ocds.add_argument("json_path", type=Path, help="Path to OCDS JSON file.")
     p_ocds.add_argument("--entity", default="OCDS Procurement", help="Entity/buyer label.")
-    p_ocds.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_ocds.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_ocds.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
     p_lpse = sub.add_parser(
@@ -307,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_lpse.add_argument("lpse_path", type=Path, help="Path to LPSE/SIRUP CSV or JSON file.")
     p_lpse.add_argument("--entity", default="LPSE Procurement", help="Agency/satker label.")
-    p_lpse.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_lpse.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_lpse.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
     args = parser.parse_args(argv)
@@ -335,7 +335,16 @@ def main(argv: list[str] | None = None) -> int:
         bundle = load_bundle_json(args.json_path)
         res = run_bundle_audit(bundle)
 
-    output = to_json(res) if args.format == "json" else to_markdown(res)
+    fmt = args.format
+    if fmt == "auto":
+        fmt = "terminal" if (args.output is None and sys.stdout.isatty()) else "markdown"
+
+    if fmt == "json":
+        output = to_json(res)
+    elif fmt == "terminal":
+        output = to_terminal(res, color=(args.output is None))
+    else:
+        output = to_markdown(res)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(output, encoding="utf-8")

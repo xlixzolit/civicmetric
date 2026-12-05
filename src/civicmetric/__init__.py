@@ -53,7 +53,7 @@ from .policy import (
     panel_difference_in_differences,
     score_policy_program,
 )
-from .report import to_json, to_markdown
+from .report import to_json, to_markdown, to_terminal
 from .schemas import (
     BackgroundSignal,
     EducationRecord,
@@ -128,6 +128,7 @@ __all__ = [
     "shortest_path_distance",
     "to_json",
     "to_markdown",
+    "to_terminal",
     "vendor_concentration_hhi",
     "weight_sensitivity_analysis",
     "weighted_risk_distance",
