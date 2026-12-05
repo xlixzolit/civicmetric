@@ -1,0 +1,62 @@
+{
+  "uri": "https://example.org/ocds/demo-package.json",
+  "releases": [
+    {
+      "ocid": "ocds-demo-001",
+      "date": "2025-03-10T00:00:00Z",
+      "buyer": {"name": "City Infrastructure Dept"},
+      "tender": {
+        "mainProcurementCategory": "works",
+        "procurementMethod": "direct",
+        "numberOfTenderers": 1,
+        "value": {"amount": 195000000, "currency": "IDR"},
+        "tenderPeriod": {"startDate": "2025-03-01T00:00:00Z", "endDate": "2025-03-04T00:00:00Z"}
+      },
+      "awards": [
+        {
+          "date": "2025-03-10T00:00:00Z",
+          "value": {"amount": 194500000, "currency": "IDR"},
+          "suppliers": [{"id": "VND-SOLO", "name": "PT Solo Karya"}]
+        }
+      ]
+    },
+    {
+      "ocid": "ocds-demo-002",
+      "date": "2025-06-12T00:00:00Z",
+      "buyer": {"name": "City Infrastructure Dept"},
+      "tender": {
+        "mainProcurementCategory": "works",
+        "procurementMethod": "direct",
+        "numberOfTenderers": 1,
+        "value": {"amount": 198000000, "currency": "IDR"},
+        "tenderPeriod": {"startDate": "2025-06-05T00:00:00Z", "endDate": "2025-06-08T00:00:00Z"}
+      },
+      "awards": [
+        {
+          "date": "2025-06-12T00:00:00Z",
+          "value": {"amount": 197500000, "currency": "IDR"},
+          "suppliers": [{"id": "VND-SOLO", "name": "PT Solo Karya"}]
+        }
+      ]
+    },
+    {
+      "ocid": "ocds-demo-003",
+      "date": "2025-11-20T00:00:00Z",
+      "buyer": {"name": "City Infrastructure Dept"},
+      "tender": {
+        "mainProcurementCategory": "works",
+        "procurementMethod": "direct",
+        "numberOfTenderers": 1,
+        "value": {"amount": 199000000, "currency": "IDR"},
+        "tenderPeriod": {"startDate": "2025-11-15T00:00:00Z", "endDate": "2025-11-18T00:00:00Z"}
+      },
+      "awards": [
+        {
+          "date": "2025-11-20T00:00:00Z",
+          "value": {"amount": 198800000, "currency": "IDR"},
+          "suppliers": [{"id": "VND-SOLO", "name": "PT Solo Karya"}]
+        }
+      ]
+    }
+  ]
+}
