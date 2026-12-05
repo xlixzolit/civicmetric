@@ -1,0 +1,324 @@
+"""Command-line interface for civicmetric."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import sys
+
+from .adapters import djpk_lines_to_transactions, load_djpk_apbd, load_ocds_releases
+from .background import evaluate_background
+from .composite import compute_composite_index
+from .fiscal import evaluate_fiscal_audit
+from .network import evaluate_network_risk
+from .policy import evaluate_policies
+from .report import to_json, to_markdown
+from .schemas import (
+    BackgroundSignal,
+    EducationRecord,
+    FiscalTransaction,
+    OfficialProfile,
+    PolicyProgram,
+    RelationEdge,
+    WealthRecord,
+    WealthSnapshot,
+    parse_currency,
+)
+from .technocracy import evaluate_technocracy
+from .wealth import evaluate_wealth_delta
+
+
+def _parse_opt_int(val: str | int | None) -> int | None:
+    if val is None:
+        return None
+    text = str(val).strip()
+    if not text:
+        return None
+    try:
+        return int(float(text))
+    except ValueError:
+        return None
+
+
+def load_fiscal_csv(path: Path) -> list[FiscalTransaction]:
+    """Load public budget/procurement transactions from a CSV file."""
+    txs: list[FiscalTransaction] = []
+    with path.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        for idx, row in enumerate(reader, start=1):
+            amount = parse_currency(row.get("amount"))
+            if amount is None or amount <= 0:
+                continue
+            hps = parse_currency(row.get("hps_estimate"))
+            month = _parse_opt_int(row.get("month")) or 1
+            txs.append(
+                FiscalTransaction(
+                    tx_id=row.get("tx_id") or f"TX-{idx}",
+                    institution=row.get("institution", "unknown"),
+                    region=row.get("region", "national"),
+                    category=row.get("category", "general"),
+                    amount=amount,
+                    month=month,
+                    vendor_id=(row.get("vendor_id") or "").strip() or None,
+                    hps_estimate=hps,
+                    bidder_count=_parse_opt_int(row.get("bidder_count")),
+                    registered_bidders=_parse_opt_int(row.get("registered_bidders")),
+                    submission_days=_parse_opt_int(row.get("submission_days")),
+                    procurement_method=(row.get("procurement_method") or "").strip() or None,
+                    source_url=(row.get("source_url") or "").strip(),
+                )
+            )
+    return txs
+
+
+def load_bundle_json(path: Path) -> dict:
+    """Load a full multi-module audit bundle from JSON."""
+    with path.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def run_bundle_audit(bundle: dict):
+    """Execute all 6 modules on a structured JSON bundle and return CompositeAuditResult."""
+    entity_name = bundle.get("entity_name", "Unnamed Entity")
+
+    officials = [
+        OfficialProfile(
+            official_id=o["official_id"],
+            name=o["name"],
+            institution=o.get("institution", entity_name),
+            role=o.get("role", ""),
+            institution_domains=tuple(o.get("institution_domains", ())),
+            education_fields=tuple(o.get("education_fields", ())),
+            education_level=o.get("education_level", "bachelor"),
+            relevant_years=float(o.get("relevant_years", 0.0)),
+            total_career_years=float(o.get("total_career_years", 0.0)),
+            education_records=tuple(
+                EducationRecord(
+                    institution_name=er["institution_name"],
+                    program_name=er.get("program_name", ""),
+                    level=er.get("level", o.get("education_level", "bachelor")),
+                    enrollment_year=int(er["enrollment_year"]) if er.get("enrollment_year") is not None else None,
+                    accreditation_tier=er.get("accreditation_tier"),
+                    program_rank_percentile=(
+                        float(er["program_rank_percentile"])
+                        if er.get("program_rank_percentile") is not None
+                        else None
+                    ),
+                    ranking_source_url=er.get("ranking_source_url", ""),
+                )
+                for er in o.get("education_records", [])
+            ),
+            source_url=o.get("source_url", ""),
+        )
+        for o in bundle.get("officials", [])
+    ]
+
+    policies = [
+        PolicyProgram(
+            program_id=p["program_id"],
+            name=p["name"],
+            institution=p.get("institution", entity_name),
+            budget_allocated=float(parse_currency(p.get("budget_allocated")) or 0.0),
+            budget_realized=float(parse_currency(p.get("budget_realized")) or 0.0),
+            target_metric=float(p["target_metric"]),
+            actual_metric=float(p["actual_metric"]),
+            baseline_metric=float(p["baseline_metric"]) if p.get("baseline_metric") is not None else None,
+            higher_is_better=bool(p.get("higher_is_better", True)),
+            metric_type=p.get("metric_type", "independent_outcome"),
+            control_baseline_metric=(
+                float(p["control_baseline_metric"])
+                if p.get("control_baseline_metric") is not None
+                else None
+            ),
+            control_actual_metric=(
+                float(p["control_actual_metric"])
+                if p.get("control_actual_metric") is not None
+                else None
+            ),
+            source_url=p.get("source_url", ""),
+        )
+        for p in bundle.get("policies", [])
+    ]
+
+    edges = [
+        RelationEdge(
+            source_id=e["source_id"],
+            target_id=e["target_id"],
+            relation_type=e["relation_type"],
+            weight=float(e.get("weight", 1.0)),
+            source_url=e.get("source_url", ""),
+        )
+        for e in bundle.get("relations", [])
+    ]
+
+    signals = [
+        BackgroundSignal(
+            official_id=s["official_id"],
+            category=s["category"],
+            severity=float(s["severity"]),
+            description=s.get("description", ""),
+            year=int(s.get("year", 2026)),
+            source_url=s.get("source_url", ""),
+        )
+        for s in bundle.get("background_signals", [])
+    ]
+
+    wealth = [
+        WealthRecord(
+            official_id=w["official_id"],
+            wealth_before=float(parse_currency(w["wealth_before"]) or 0.0),
+            wealth_after=float(parse_currency(w["wealth_after"]) or 0.0),
+            years_in_office=float(w["years_in_office"]),
+            estimated_official_income_total=float(
+                parse_currency(w["estimated_official_income_total"]) or 0.0
+            ),
+            peer_group=w.get("peer_group", "default"),
+            cash_before=parse_currency(w.get("cash_before")),
+            cash_after=parse_currency(w.get("cash_after")),
+            debt_before=parse_currency(w.get("debt_before")),
+            debt_after=parse_currency(w.get("debt_after")),
+            snapshots=tuple(
+                WealthSnapshot(
+                    year=int(s["year"]),
+                    total_wealth=float(parse_currency(s["total_wealth"]) or 0.0),
+                    cash_equivalents=parse_currency(s.get("cash_equivalents")),
+                    property_assets=parse_currency(s.get("property_assets")),
+                    debt=parse_currency(s.get("debt")),
+                )
+                for s in w.get("snapshots", [])
+            ),
+            source_url=w.get("source_url", ""),
+        )
+        for w in bundle.get("wealth_records", [])
+    ]
+
+    fiscal = [
+        FiscalTransaction(
+            tx_id=t["tx_id"],
+            institution=t.get("institution", entity_name),
+            region=t.get("region", "national"),
+            category=t.get("category", "general"),
+            amount=float(parse_currency(t["amount"]) or 0.0),
+            month=int(t.get("month", 1)),
+            vendor_id=t.get("vendor_id"),
+            hps_estimate=parse_currency(t.get("hps_estimate")),
+            bidder_count=int(t["bidder_count"]) if t.get("bidder_count") is not None else None,
+            registered_bidders=(
+                int(t["registered_bidders"]) if t.get("registered_bidders") is not None else None
+            ),
+            submission_days=(
+                int(t["submission_days"]) if t.get("submission_days") is not None else None
+            ),
+            procurement_method=t.get("procurement_method"),
+            source_url=t.get("source_url", ""),
+        )
+        for t in bundle.get("fiscal_transactions", [])
+    ]
+
+    official_ids = [o.official_id for o in officials]
+    sensitive_ids = list(bundle.get("sensitive_targets", []))
+    if not sensitive_ids:
+        sensitive_ids = sorted({t.vendor_id for t in fiscal if t.vendor_id})
+
+    modules = [
+        evaluate_technocracy(officials),
+        evaluate_policies(policies),
+        evaluate_network_risk(
+            edges,
+            official_ids,
+            sensitive_ids,
+            verified_clean=bool(bundle.get("network_verified_clean", False)),
+            transactions=fiscal,
+        ),
+        evaluate_background(
+            signals,
+            official_ids,
+            verified_clean=bool(bundle.get("background_verified_clean", False)),
+        ),
+        evaluate_wealth_delta(wealth),
+        evaluate_fiscal_audit(
+            fiscal,
+            data_granularity=bundle.get("fiscal_granularity", "transaction"),
+            market_context=bundle.get("market_context", "open_market"),
+        ),
+    ]
+    return compute_composite_index(
+        entity_name=entity_name,
+        modules=modules,
+        weights=bundle.get("weights"),
+        aggregation=bundle.get("aggregation", "geometric"),
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    from . import __version__
+
+    parser = argparse.ArgumentParser(
+        prog="civicmetric",
+        description="Open-source mathematical toolkit for public fiscal & governance auditing.",
+    )
+    parser.add_argument("-v", "--version", action="version", version=f"civicmetric {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_fiscal = sub.add_parser("fiscal", help="Run statistical fiscal audit on a CSV file.")
+    p_fiscal.add_argument("csv_path", type=Path, help="Path to budget/procurement CSV file.")
+    p_fiscal.add_argument("--entity", default="Public Budget", help="Entity/region name.")
+    p_fiscal.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_fiscal.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
+    p_audit = sub.add_parser("audit", help="Run full 6-module governance audit on a JSON bundle.")
+    p_audit.add_argument("json_path", type=Path, help="Path to audit bundle JSON file.")
+    p_audit.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_audit.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
+    p_djpk = sub.add_parser(
+        "djpk",
+        help="Parse & audit an official DJPK Kemenkeu APBD SpreadsheetML (.xls) export.",
+    )
+    p_djpk.add_argument("xls_path", type=Path, help="Path to DJPK APBD .xls file.")
+    p_djpk.add_argument("--entity", default="DJPK APBD", help="Region/entity label.")
+    p_djpk.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_djpk.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
+    p_ocds = sub.add_parser(
+        "ocds",
+        help="Parse & audit an Open Contracting Data Standard (OCDS) JSON release package.",
+    )
+    p_ocds.add_argument("json_path", type=Path, help="Path to OCDS JSON file.")
+    p_ocds.add_argument("--entity", default="OCDS Procurement", help="Entity/buyer label.")
+    p_ocds.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_ocds.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "fiscal":
+        txs = load_fiscal_csv(args.csv_path)
+        fiscal_mod = evaluate_fiscal_audit(txs)
+        res = compute_composite_index(args.entity, [fiscal_mod])
+    elif args.command == "djpk":
+        lines = load_djpk_apbd(args.xls_path)
+        txs = djpk_lines_to_transactions(lines, region=args.entity)
+        # DJPK APBD tables are macro aggregates, so disable micro-level Benford false positives
+        fiscal_mod = evaluate_fiscal_audit(txs, data_granularity="aggregate")
+        res = compute_composite_index(args.entity, [fiscal_mod])
+    elif args.command == "ocds":
+        txs = load_ocds_releases(args.json_path)
+        fiscal_mod = evaluate_fiscal_audit(txs)
+        res = compute_composite_index(args.entity, [fiscal_mod])
+    else:
+        bundle = load_bundle_json(args.json_path)
+        res = run_bundle_audit(bundle)
+
+    output = to_json(res) if args.format == "json" else to_markdown(res)
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output, encoding="utf-8")
+    else:
+        sys.stdout.write(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
