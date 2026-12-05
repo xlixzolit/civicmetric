@@ -193,7 +193,7 @@ class TestV02Upgrades(unittest.TestCase):
                 with self.assertRaises(SystemExit) as cm:
                     cli_main(["--version"])
             self.assertEqual(cm.exception.code, 0)
-            self.assertIn("civicmetric 0.2.0", vbuf.getvalue())
+            self.assertIn("civicmetric 0.2.1", vbuf.getvalue())
 
 
 if __name__ == "__main__":

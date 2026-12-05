@@ -20,6 +20,7 @@ class TestCurrencyParser(unittest.TestCase):
         self.assertEqual(parse_currency("Rp 1.250.000,50"), 1250000.5)
         self.assertEqual(parse_currency("IDR 45.000.000.000"), 45000000000.0)
         self.assertEqual(parse_currency("1,250,000.75"), 1250000.75)
+        self.assertAlmostEqual(parse_currency("1.4413836790102E+14") or 0.0, 1.4413836790102e14)
         self.assertIsNone(parse_currency("-"))
         self.assertIsNone(parse_currency(""))
 

@@ -2,6 +2,11 @@
 
 All notable changes to `civicmetric` are documented in this file.
 
+## [0.2.1] - 2026-12-05
+
+### Fixed
+- `parse_currency`: preserve scientific notation (e.g., `1.4413836790102E+14`) emitted by DJPK Kemenkeu SpreadsheetML `.xls` exports for provincial budgets exceeding IDR 100 Trillion (West Java, Central Java, East Java).
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

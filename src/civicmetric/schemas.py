@@ -16,8 +16,14 @@ def parse_currency(value: str | int | float | None) -> Optional[float]:
     text = str(value).strip()
     if not text or text.lower() in {"na", "n/a", "null", "none", "-"}:
         return None
-    cleaned = re.sub(r"(?i)\b(rp|idr|usd)\b", "", text)
-    cleaned = re.sub(r"[^\d,.\-]", "", cleaned)
+    cleaned_prefix = re.sub(r"(?i)\b(rp|idr|usd)\b", "", text).strip()
+    if re.fullmatch(r"[+-]?\d+(?:\.\d+)?[eE][+-]?\d+", cleaned_prefix):
+        try:
+            return float(cleaned_prefix)
+        except ValueError:
+            return None
+
+    cleaned = re.sub(r"[^\d,.\-]", "", cleaned_prefix)
     if not cleaned:
         return None
 
