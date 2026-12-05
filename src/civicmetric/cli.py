@@ -242,6 +242,11 @@ def run_bundle_audit(bundle: dict):
             fiscal,
             data_granularity=bundle.get("fiscal_granularity", "transaction"),
             market_context=bundle.get("market_context", "open_market"),
+            local_supplier_count=(
+                int(bundle["local_supplier_count"])
+                if bundle.get("local_supplier_count") is not None
+                else None
+            ),
         ),
     ]
     return compute_composite_index(

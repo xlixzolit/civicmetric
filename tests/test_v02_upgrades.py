@@ -193,7 +193,22 @@ class TestV02Upgrades(unittest.TestCase):
                 with self.assertRaises(SystemExit) as cm:
                     cli_main(["--version"])
             self.assertEqual(cm.exception.code, 0)
-            self.assertIn("civicmetric 0.2.1", vbuf.getvalue())
+            self.assertIn("civicmetric 0.2.2", vbuf.getvalue())
+
+    def test_thin_market_3t_hhi_calibration_prevents_false_positive_veto(self) -> None:
+        # 2 local contractors splitting work 50/50 -> raw HHI = 5000, but normalized excess HHI = 0
+        txs = [
+            FiscalTransaction("R1", "Remote-Kab", "Papua", "works", 195_000_000.0, 3, "V1", source_url="https://x"),
+            FiscalTransaction("R2", "Remote-Kab", "Papua", "works", 196_000_000.0, 5, "V2", source_url="https://x"),
+            FiscalTransaction("R3", "Remote-Kab", "Papua", "works", 197_000_000.0, 7, "V1", source_url="https://x"),
+            FiscalTransaction("R4", "Remote-Kab", "Papua", "works", 198_000_000.0, 9, "V2", source_url="https://x"),
+        ]
+        mod = evaluate_fiscal_audit(txs, market_context="remote_region", local_supplier_count=2)
+        self.assertEqual(mod.details["vendor_hhi"]["level"], "competitive")
+        self.assertTrue(any("thin_market_hhi_adjusted" in f for f in mod.flags))
+        self.assertFalse(any("high_vendor_concentration" in f for f in mod.flags))
+        comp = compute_composite_index("Remote-Kab", [mod])
+        self.assertFalse(any("bunching+monopoly" in r for r in comp.veto_reasons))
 
 
 if __name__ == "__main__":

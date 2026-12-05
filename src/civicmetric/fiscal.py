@@ -211,8 +211,16 @@ def detect_amount_outliers(transactions: Iterable[FiscalTransaction]) -> list[di
     return outliers
 
 
-def vendor_concentration_hhi(transactions: Iterable[FiscalTransaction]) -> dict:
-    """Compute Herfindahl-Hirschman Index (0..10,000) across procurement vendors."""
+def vendor_concentration_hhi(
+    transactions: Iterable[FiscalTransaction],
+    local_supplier_count: int | None = None,
+) -> dict:
+    """Compute Herfindahl-Hirschman Index (0..10,000) across procurement vendors.
+
+    When `local_supplier_count` (N) is provided for thin/remote (3T) markets, computes
+    the theoretical competitive floor `HHI_min = 10,000 / N` and normalized excess HHI
+    so naturally small supplier pools do not trigger false-positive monopoly flags.
+    """
     totals: dict[str, float] = defaultdict(float)
     for tx in transactions:
         if tx.vendor_id and tx.amount > 0:
@@ -220,15 +228,34 @@ def vendor_concentration_hhi(transactions: Iterable[FiscalTransaction]) -> dict:
 
     grand_total = sum(totals.values())
     if grand_total <= 0 or not totals:
-        return {"vendor_count": 0, "hhi": 0.0, "level": "no_vendor_data", "top_vendor_share": 0.0}
+        return {
+            "vendor_count": 0,
+            "hhi": 0.0,
+            "normalized_hhi": 0.0,
+            "level": "no_vendor_data",
+            "top_vendor_share": 0.0,
+        }
 
     shares = {v: (amt / grand_total) * 100.0 for v, amt in totals.items()}
     hhi = sum(s * s for s in shares.values())
     top_vendor, top_share = max(shares.items(), key=lambda kv: kv[1])
 
-    if hhi >= 2500.0:
+    effective_hhi = hhi
+    thin_market_adjusted = False
+    if local_supplier_count is not None and local_supplier_count >= 1:
+        n_eff = max(local_supplier_count, len(totals))
+        if n_eff == 1:
+            effective_hhi = 0.0
+            thin_market_adjusted = True
+        else:
+            hhi_min = 10000.0 / n_eff
+            effective_hhi = max(0.0, (hhi - hhi_min) / (10000.0 - hhi_min)) * 10000.0
+            if hhi >= 2500.0 and effective_hhi < 2500.0:
+                thin_market_adjusted = True
+
+    if effective_hhi >= 2500.0:
         level = "highly_concentrated"
-    elif hhi >= 1500.0:
+    elif effective_hhi >= 1500.0:
         level = "moderately_concentrated"
     else:
         level = "competitive"
@@ -236,6 +263,8 @@ def vendor_concentration_hhi(transactions: Iterable[FiscalTransaction]) -> dict:
     return {
         "vendor_count": len(totals),
         "hhi": round(hhi, 2),
+        "normalized_hhi": round(effective_hhi, 2),
+        "thin_market_adjusted": thin_market_adjusted,
         "level": level,
         "top_vendor": top_vendor,
         "top_vendor_share": round(top_share, 2),
@@ -275,6 +304,7 @@ def evaluate_fiscal_audit(
     legal_thresholds: Sequence[float] = INDONESIA_LEGAL_THRESHOLDS,
     short_window_days: int = 5,
     market_context: str = "open_market",  # open_market | remote_region | specialized_monopoly
+    local_supplier_count: int | None = None,
 ) -> ModuleScore:
     """Run full fiscal cash-flow & procurement econometric audit.
 
@@ -296,7 +326,7 @@ def evaluate_fiscal_audit(
     benford_d2 = benford_second_digit_test(t.amount for t in txs)
     rounding = last_two_digits_rounding_test(t.amount for t in txs)
     outliers = detect_amount_outliers(txs)
-    hhi = vendor_concentration_hhi(txs)
+    hhi = vendor_concentration_hhi(txs, local_supplier_count=local_supplier_count)
     spike = year_end_spending_spike(txs)
     bunching = (
         detect_threshold_bunching(txs, thresholds=legal_thresholds)
@@ -368,12 +398,14 @@ def evaluate_fiscal_audit(
         penalty += min(20.0, outlier_rate * 100.0)
         flags.append(f"elevated_amount_outliers({len(outliers)}/{len(txs)})")
 
+    if hhi.get("thin_market_adjusted"):
+        flags.append(f"thin_market_hhi_adjusted(raw={hhi['hhi']:.0f},norm={hhi['normalized_hhi']:.0f})")
     if hhi["level"] == "highly_concentrated":
         penalty += 22.0 * context_damp
-        flags.append(f"high_vendor_concentration(hhi={hhi['hhi']:.0f})")
+        flags.append(f"high_vendor_concentration(hhi={hhi['normalized_hhi']:.0f})")
     elif hhi["level"] == "moderately_concentrated":
         penalty += 10.0 * context_damp
-        flags.append(f"moderate_vendor_concentration(hhi={hhi['hhi']:.0f})")
+        flags.append(f"moderate_vendor_concentration(hhi={hhi['normalized_hhi']:.0f})")
 
     if spike["months_covered"] >= 6 and (spike["q4_share"] > 0.45 or spike["dec_share"] > 0.25):
         penalty += 15.0

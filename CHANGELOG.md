@@ -2,6 +2,11 @@
 
 All notable changes to `civicmetric` are documented in this file.
 
+## [0.2.2] - 2026-12-05
+
+### Added
+- **Thin/Remote (3T) Market HHI Calibration (Closes #3):** `vendor_concentration_hhi` and `evaluate_fiscal_audit` now accept `local_supplier_count` (`N_suppliers`), normalizing HHI against the theoretical competitive floor `10,000 / N_suppliers` to prevent false-positive monopoly & Hard Veto flags in thin local markets.
+
 ## [0.2.1] - 2026-12-05
 
 ### Fixed
