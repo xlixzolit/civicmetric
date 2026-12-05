@@ -2,6 +2,12 @@
 
 All notable changes to `civicmetric` are documented in this file.
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- **Indonesia LPSE / SIRUP LKPP Procurement Adapter (Closes #1):** Added zero-dependency `load_lpse_procurement` (`civicmetric.adapters.lpse`) supporting CSV & JSON exports and wired `civicmetric lpse <file>` CLI (running both econometric fiscal audit and Fazekas–Wachs bipartite supplier lock-in detection).
+- **BPS Regional Outcome Adapter & Multi-Period Panel DiD (Closes #2):** Added `load_bps_csv` & `bps_series_by_region` (`civicmetric.adapters.bps`) for both wide `bps.go.id` tables and long tidy CSVs, paired with `panel_difference_in_differences` in `civicmetric.policy` featuring a pre-treatment parallel-trends diagnostic.
+
 ## [0.2.2] - 2026-12-05
 
 ### Added

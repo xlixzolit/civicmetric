@@ -30,4 +30,5 @@ jobs:
           civicmetric audit examples/indonesia_public_demo/agency_bundle.json --format markdown
           civicmetric djpk examples/indonesia_public_demo/djpk_apbd_2024_sample.xls --format json > /dev/null
           civicmetric ocds examples/indonesia_public_demo/ocds_sample.json --format json > /dev/null
+          civicmetric lpse examples/indonesia_public_demo/lpse_sample.csv --format json > /dev/null
           civicmetric fiscal examples/indonesia_public_demo/budget_sample.csv --format json > /dev/null

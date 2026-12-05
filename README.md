@@ -34,9 +34,10 @@
 
 ## Native Open-Data Adapters
 
-- **Indonesia DJPK Kemenkeu APBD (`.xls` SpreadsheetML XML):** Directly parses regional budget exports downloaded from `djpk.kemenkeu.go.id` without external Excel/XML dependencies, deduplicating repeated rows and guarding macro aggregates against micro-level Benford false positives.
-- **Open Contracting Data Standard (OCDS JSON):** Parses standard international `releases[]` (`buyer`, `tender`, `awards`, `suppliers`, `numberOfTenderers`, `tenderPeriod`) out of the box.
-- **Flexible CSV & Multi-Module JSON Bundles:** Includes native Indonesian Rupiah (`"Rp 1.250.000,50"`) and international currency parsing.
+- **Indonesia DJPK Kemenkeu APBD (`.xls` SpreadsheetML XML):** Directly parses regional budget exports downloaded from `djpk.kemenkeu.go.id` without external dependencies (including scientific notation for >IDR 100T provincial budgets).
+- **Indonesia LPSE / SIRUP LKPP (`civicmetric lpse`):** Parses electronic procurement CSV/JSON exports (`nilai_hps`, `nilai_kontrak`, `jumlah_peserta`, `peserta_menawar`, `metode_pemilihan`) directly into Perpres PBJ bunching, single-bidding, and bipartite lock-in audits.
+- **Indonesia BPS Regional Outcomes (`civicmetric.adapters.bps`):** Parses wide `bps.go.id` and long tidy CSV tables into `{region: {year: value}}` series for multi-period **Panel Difference-in-Differences** with parallel-trends diagnostics.
+- **Open Contracting Data Standard (OCDS JSON):** Parses standard international `releases[]` out of the box.
 
 ---
 
@@ -66,10 +67,13 @@ civicmetric audit examples/indonesia_public_demo/agency_bundle.json --format mar
 civicmetric djpk examples/indonesia_public_demo/djpk_apbd_2024_sample.xls \
   --entity "DJPK APBD 2024" -o report_apbd.md
 
-# 3. International OCDS JSON procurement audit
+# 3. Indonesia LPSE / SIRUP procurement audit (CSV or JSON)
+civicmetric lpse examples/indonesia_public_demo/lpse_sample.csv --entity "Dinas PUPR"
+
+# 4. International OCDS JSON procurement audit
 civicmetric ocds examples/indonesia_public_demo/ocds_sample.json --entity "OCDS City Works"
 
-# 4. CSV procurement / cash-flow audit
+# 5. Generic CSV procurement / cash-flow audit
 civicmetric fiscal examples/indonesia_public_demo/budget_sample.csv --format json
 ```
 

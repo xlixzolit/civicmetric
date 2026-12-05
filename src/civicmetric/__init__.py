@@ -1,6 +1,15 @@
 """civicmetric: Open-source mathematical toolkit for public fiscal & governance auditing."""
 
-from .adapters import DJPKBudgetLine, djpk_lines_to_transactions, load_djpk_apbd, load_ocds_releases
+from .adapters import (
+    BPSIndicatorRow,
+    DJPKBudgetLine,
+    bps_series_by_region,
+    djpk_lines_to_transactions,
+    load_bps_csv,
+    load_djpk_apbd,
+    load_lpse_procurement,
+    load_ocds_releases,
+)
 from .background import evaluate_background
 from .composite import (
     DEFAULT_WEIGHTS,
@@ -31,7 +40,12 @@ from .network import (
     shortest_path_distance,
     weighted_risk_distance,
 )
-from .policy import difference_in_differences, evaluate_policies, score_policy_program
+from .policy import (
+    difference_in_differences,
+    evaluate_policies,
+    panel_difference_in_differences,
+    score_policy_program,
+)
 from .report import to_json, to_markdown
 from .schemas import (
     BackgroundSignal,
@@ -48,12 +62,13 @@ from .schemas import (
 from .technocracy import evaluate_technocracy, score_education_quality, score_official_technocracy
 from .wealth import compute_cagr, compute_unexplained_inflow, evaluate_wealth_delta
 
-__version__ = "0.2.2"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",
     "BENFORD_EXPECTED",
     "BENFORD_SECOND_EXPECTED",
+    "BPSIndicatorRow",
     "DEFAULT_WEIGHTS",
     "DJPKBudgetLine",
     "INDONESIA_LEGAL_THRESHOLDS",
@@ -70,6 +85,7 @@ __all__ = [
     "analyze_bipartite_procurement_graph",
     "benford_first_digit_test",
     "benford_second_digit_test",
+    "bps_series_by_region",
     "brandes_betweenness_centrality",
     "build_adjacency",
     "compute_cagr",
@@ -88,8 +104,11 @@ __all__ = [
     "evaluate_technocracy",
     "evaluate_wealth_delta",
     "last_two_digits_rounding_test",
+    "load_bps_csv",
     "load_djpk_apbd",
+    "load_lpse_procurement",
     "load_ocds_releases",
+    "panel_difference_in_differences",
     "parse_currency",
     "score_education_quality",
     "score_official_technocracy",
