@@ -11,6 +11,13 @@ from .adapters import (
     load_ocds_releases,
 )
 from .background import evaluate_background
+from .entity import (
+    canonicalize_transactions_vendors,
+    entity_similarity,
+    normalize_company_name,
+    normalize_person_name,
+    resolve_entities,
+)
 from .composite import (
     DEFAULT_WEIGHTS,
     CompositeAuditResult,
@@ -88,6 +95,7 @@ __all__ = [
     "bps_series_by_region",
     "brandes_betweenness_centrality",
     "build_adjacency",
+    "canonicalize_transactions_vendors",
     "compute_cagr",
     "compute_composite_index",
     "compute_unexplained_inflow",
@@ -97,6 +105,7 @@ __all__ = [
     "detect_threshold_bunching",
     "difference_in_differences",
     "djpk_lines_to_transactions",
+    "entity_similarity",
     "evaluate_background",
     "evaluate_fiscal_audit",
     "evaluate_network_risk",
@@ -108,8 +117,11 @@ __all__ = [
     "load_djpk_apbd",
     "load_lpse_procurement",
     "load_ocds_releases",
+    "normalize_company_name",
+    "normalize_person_name",
     "panel_difference_in_differences",
     "parse_currency",
+    "resolve_entities",
     "score_education_quality",
     "score_official_technocracy",
     "score_policy_program",
