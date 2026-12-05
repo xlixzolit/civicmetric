@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Iterable
+from statistics import mean
+from typing import Iterable, Mapping
 
 from .schemas import ModuleScore, PolicyProgram, collect_sources
 
@@ -22,6 +23,79 @@ def difference_in_differences(
     """
     raw = (treat_post - treat_pre) - (control_post - control_pre)
     return round(raw if higher_is_better else -raw, 4)
+
+
+def panel_difference_in_differences(
+    treat_series: Mapping[int, float],
+    control_series: Mapping[int, float],
+    treatment_year: int,
+    higher_is_better: bool = True,
+    parallel_trend_tolerance: float = 0.25,
+) -> dict:
+    """Multi-period Panel Difference-in-Differences with pre-treatment parallel-trends diagnostic.
+
+    Checks whether treated and control regions moved along comparable trajectories before
+    `treatment_year` before attributing post-treatment divergence to the policy.
+    """
+    shared_years = sorted(set(treat_series.keys()) & set(control_series.keys()))
+    pre_years = [y for y in shared_years if y < treatment_year]
+    post_years = [y for y in shared_years if y >= treatment_year]
+
+    if not pre_years or not post_years:
+        return {
+            "did_estimate": None,
+            "pre_years": pre_years,
+            "post_years": post_years,
+            "parallel_trends_ok": None,
+            "max_pre_divergence": None,
+            "flags": ("insufficient_panel_years",),
+        }
+
+    treat_pre_mean = mean(treat_series[y] for y in pre_years)
+    treat_post_mean = mean(treat_series[y] for y in post_years)
+    ctrl_pre_mean = mean(control_series[y] for y in pre_years)
+    ctrl_post_mean = mean(control_series[y] for y in post_years)
+
+    did = difference_in_differences(
+        treat_pre_mean,
+        treat_post_mean,
+        ctrl_pre_mean,
+        ctrl_post_mean,
+        higher_is_better=higher_is_better,
+    )
+
+    flags: list[str] = []
+    parallel_ok: bool | None = None
+    max_div: float | None = None
+
+    if len(pre_years) >= 2:
+        pre_diffs = [
+            (treat_series[y2] - treat_series[y1]) - (control_series[y2] - control_series[y1])
+            for y1, y2 in zip(pre_years, pre_years[1:])
+        ]
+        max_div = round(max(abs(d) for d in pre_diffs), 4)
+        scale = max(abs(treat_pre_mean) * parallel_trend_tolerance, 0.5)
+        parallel_ok = max_div <= scale
+        if not parallel_ok:
+            flags.append(f"parallel_trends_violation(max_pre_diff={max_div:.3f})")
+    else:
+        flags.append("single_pre_period_cannot_verify_parallel_trends")
+
+    if did < 0:
+        flags.append(f"negative_panel_did({did:+.3f})")
+
+    return {
+        "did_estimate": did,
+        "treat_pre_mean": round(treat_pre_mean, 4),
+        "treat_post_mean": round(treat_post_mean, 4),
+        "control_pre_mean": round(ctrl_pre_mean, 4),
+        "control_post_mean": round(ctrl_post_mean, 4),
+        "pre_years": pre_years,
+        "post_years": post_years,
+        "parallel_trends_ok": parallel_ok,
+        "max_pre_divergence": max_div,
+        "flags": tuple(flags),
+    }
 
 
 def score_policy_program(program: PolicyProgram) -> tuple[float, float, list[str], dict]:
