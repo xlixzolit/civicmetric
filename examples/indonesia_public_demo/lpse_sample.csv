@@ -1,0 +1,5 @@
+kode_paket,nama_satker,provinsi,jenis_pengadaan,nilai_hps,nilai_kontrak,nama_pemenang,jumlah_peserta,peserta_menawar,tanggal_pengumuman,tanggal_penutupan,metode_pemilihan,source_url
+LPSE-2025-001,Dinas PUPR Kabupaten X,Jawa Barat,Pekerjaan Konstruksi,"Rp 198.000.000","Rp 196.500.000",CV Mitra Utama,9,1,2025-10-01,2025-10-03,Pengadaan Langsung,https://lpse.example.go.id/eproc4/lelang/001
+LPSE-2025-002,Dinas PUPR Kabupaten X,Jawa Barat,Pekerjaan Konstruksi,"Rp 199.000.000","Rp 197.800.000",CV Mitra Utama,8,1,2025-11-02,2025-11-04,Pengadaan Langsung,https://lpse.example.go.id/eproc4/lelang/002
+LPSE-2025-003,Dinas PUPR Kabupaten X,Jawa Barat,Pekerjaan Konstruksi,"Rp 197.500.000","Rp 196.900.000",CV Mitra Utama,7,1,2025-12-01,2025-12-03,Pengadaan Langsung,https://lpse.example.go.id/eproc4/lelang/003
+LPSE-2025-004,Dinas PUPR Kabupaten X,Jawa Barat,Pekerjaan Konstruksi,"Rp 199.500.000","Rp 198.900.000",CV Karya Mandiri,10,2,2025-12-05,2025-12-08,Pengadaan Langsung,https://lpse.example.go.id/eproc4/lelang/004

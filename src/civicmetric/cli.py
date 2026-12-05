@@ -8,7 +8,12 @@ import json
 from pathlib import Path
 import sys
 
-from .adapters import djpk_lines_to_transactions, load_djpk_apbd, load_ocds_releases
+from .adapters import (
+    djpk_lines_to_transactions,
+    load_djpk_apbd,
+    load_lpse_procurement,
+    load_ocds_releases,
+)
 from .background import evaluate_background
 from .composite import compute_composite_index
 from .fiscal import evaluate_fiscal_audit
@@ -296,6 +301,15 @@ def main(argv: list[str] | None = None) -> int:
     p_ocds.add_argument("--format", choices=["markdown", "json"], default="markdown")
     p_ocds.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
+    p_lpse = sub.add_parser(
+        "lpse",
+        help="Parse & audit an Indonesia LPSE / SIRUP LKPP / Opentender CSV or JSON export.",
+    )
+    p_lpse.add_argument("lpse_path", type=Path, help="Path to LPSE/SIRUP CSV or JSON file.")
+    p_lpse.add_argument("--entity", default="LPSE Procurement", help="Agency/satker label.")
+    p_lpse.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_lpse.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
     args = parser.parse_args(argv)
 
     if args.command == "fiscal":
@@ -312,6 +326,11 @@ def main(argv: list[str] | None = None) -> int:
         txs = load_ocds_releases(args.json_path)
         fiscal_mod = evaluate_fiscal_audit(txs)
         res = compute_composite_index(args.entity, [fiscal_mod])
+    elif args.command == "lpse":
+        txs = load_lpse_procurement(args.lpse_path)
+        fiscal_mod = evaluate_fiscal_audit(txs)
+        net_mod = evaluate_network_risk([], [], [], transactions=txs)
+        res = compute_composite_index(args.entity, [fiscal_mod, net_mod])
     else:
         bundle = load_bundle_json(args.json_path)
         res = run_bundle_audit(bundle)
