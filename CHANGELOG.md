@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to `civicmetric` are documented in this file.
+
+## [0.2.0] - 2026-12-05
+
+### Added
+- **Fiscal & Procurement Econometrics (`civicmetric.fiscal`):**
+  - McCrary-style threshold bunching detector (`detect_threshold_bunching`) with Indonesian Perpres 16/2018 & 12/2021 presets (`Rp 100,000,000` consulting, `Rp 200,000,000` goods/works).
+  - Single-bidding rate, registered-to-active bidder participation drop-off, short submission window, and thin HPS saving (`< 2%`) indicators.
+  - Benford's Law second-digit (`benford_second_digit_test`) and last-two-digits rounding (`last_two_digits_rounding_test`) tests, plus `data_granularity="aggregate"` guard to prevent macro-budget false positives.
+- **Open-Data Adapters (`civicmetric.adapters`):**
+  - Native zero-dependency parser for Indonesia's official **DJPK Kemenkeu APBD** SpreadsheetML (`.xls`) exports (`civicmetric djpk`).
+  - Native parser for international **Open Contracting Data Standard (OCDS)** JSON release packages (`civicmetric ocds`).
+- **Causal Policy Evaluation (`civicmetric.policy`):**
+  - Canonical `difference_in_differences` estimator and Goodhart's Law guard separating `administrative_output` from `independent_outcome`.
+- **Network & Wealth Upgrades (`civicmetric.network`, `civicmetric.wealth`, `civicmetric.technocracy`):**
+  - Dijkstra risk-weighted shortest path, closed-loop conflict triangles, Label Propagation community detection, Fazekas–Wachs bipartite buyer–supplier lock-in, and `REVOLVING_DOOR` edges.
+  - Unexplained net wealth inflow ($W_1 - W_0(1+r)^t - s \cdot I$), cash/debt surge flags, and multi-year `WealthSnapshot` trajectory jump detection.
+  - Time-aligned `EducationRecord` scoring program accreditation/ranking at enrollment year.
+- **Aggregation & CLI (`civicmetric.composite`, `civicmetric.cli`):**
+  - Non-compensatory Weighted Geometric Mean alongside Linear comparison and Hard Veto risk-tier caps.
+  - CLI `-v/--version` and `-o/--output` flags, plus PyPI OIDC Trusted Publisher workflow.
+
+## [0.1.0] - 2026-12-05
+
+### Added
+- Initial 6-module core architecture (`technocracy`, `policy`, `network`, `background`, `wealth`, `fiscal`), Indonesian Rupiah currency parser, Monte Carlo weight perturbation sensitivity analysis, data completeness scoring, and Markdown/JSON report generators.
