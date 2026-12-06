@@ -22,6 +22,7 @@ from .composite import compute_composite_index
 from .fiscal import evaluate_fiscal_audit
 from .network import evaluate_network_risk
 from .policy import evaluate_policies
+from .prevention import screen_pre_appointment, screen_pretender_packages
 from .report import to_json, to_markdown, to_terminal
 from .schemas import (
     BackgroundSignal,
@@ -341,6 +342,15 @@ def main(argv: list[str] | None = None) -> int:
     p_lhkpn.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_lhkpn.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
+    p_screen = sub.add_parser(
+        "screen",
+        help="Run Ex-Ante Corruption Prevention gate on RUP/SIRUP CSV/JSON before tender opens.",
+    )
+    p_screen.add_argument("screen_path", type=Path, help="Path to RUP/SIRUP/LPSE CSV or JSON file.")
+    p_screen.add_argument("--short-window-days", type=int, default=5, help="Minimum healthy submission window.")
+    p_screen.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
+    p_screen.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
     args = parser.parse_args(argv)
 
     if args.command == "fiscal":
@@ -371,6 +381,39 @@ def main(argv: list[str] | None = None) -> int:
         records = load_lhkpn_records(args.lhkpn_path)
         wealth_mod = evaluate_wealth_delta(records)
         res = compute_composite_index(args.entity, [wealth_mod])
+    elif args.command == "screen":
+        txs = load_lpse_procurement(args.screen_path)
+        gate = screen_pretender_packages(txs, short_window_days=args.short_window_days)
+        fmt = args.format
+        if fmt == "auto":
+            fmt = "terminal" if (args.output is None and sys.stdout.isatty()) else "markdown"
+        if fmt == "json":
+            output = json.dumps(gate, indent=2, ensure_ascii=False)
+        else:
+            md_lines = [
+                "# CivicMetric Ex-Ante Pre-Tender Gate",
+                "",
+                f"- **Packages:** `{gate['total_packages']}` "
+                f"(HOLD: `{gate['hold_count']}`, REVIEW: `{gate['review_count']}`, PASS: `{gate['pass_count']}`)",
+                f"- **Value Flagged (HOLD/REVIEW):** `Rp {gate['total_value_at_risk']:,.0f}`",
+                "",
+                "| Package | Decision | Risk | Ceiling | Reasons |",
+                "|---|---|---:|---:|---|",
+            ]
+            for pkg in gate["packages"]:
+                rs = ", ".join(pkg["reasons"]) if pkg["reasons"] else "clean"
+                md_lines.append(
+                    f"| `{pkg['tx_id']}` | **{pkg['decision']}** | {pkg['risk_score']:.0f} | "
+                    f"Rp {pkg['ceiling_value']:,.0f} | {rs} |"
+                )
+            md_lines.extend(["", f"> {gate['note']}"])
+            output = "\n".join(md_lines) + "\n"
+        if args.output is not None:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(output, encoding="utf-8")
+        else:
+            sys.stdout.write(output)
+        return 0
     else:
         bundle = load_bundle_json(args.json_path)
         res = run_bundle_audit(bundle)

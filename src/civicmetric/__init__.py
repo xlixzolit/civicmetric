@@ -63,6 +63,7 @@ from .policy import (
     panel_difference_in_differences,
     score_policy_program,
 )
+from .prevention import screen_pre_appointment, screen_pretender_packages
 from .report import to_json, to_markdown, to_terminal
 from .schemas import (
     BackgroundSignal,
@@ -145,6 +146,8 @@ __all__ = [
     "score_education_quality",
     "score_official_technocracy",
     "score_policy_program",
+    "screen_pre_appointment",
+    "screen_pretender_packages",
     "shortest_path_distance",
     "summarize_apbn_structure",
     "summarize_verifiability",
