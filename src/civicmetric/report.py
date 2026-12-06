@@ -139,7 +139,8 @@ def to_terminal(result: CompositeAuditResult, color: bool = True) -> str:
     lines.append(bot)
     lines.append(
         _c(
-            "  Note: Statistical risk indicators for verification — not legal proof.",
+            "  Note: Red-flag screening only — absence of flags does not prove integrity "
+            "(self-reported disclosures like LHKPN may be incomplete).",
             "dim",
             enabled=use_color,
         )
@@ -210,9 +211,9 @@ def to_markdown(result: CompositeAuditResult) -> str:
     lines.extend(
         [
             "",
-            "> **Methodology Note:** CivicMetric flags statistical anomalies and structural risk "
-            "indicators from public data for further human/journalistic verification. "
-            "It does not constitute legal proof of wrongdoing.",
+            "> **Methodology Note:** CivicMetric is a red-flag screening tool for human/journalistic "
+            "verification — not legal proof of wrongdoing, and absence of flags does not guarantee "
+            "integrity (self-reported disclosures such as LHKPN may be incomplete or under-valued).",
         ]
     )
     return "\n".join(lines) + "\n"

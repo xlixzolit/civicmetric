@@ -9,8 +9,11 @@ from pathlib import Path
 import sys
 
 from .adapters import (
+    apbn_lines_to_transactions,
     djpk_lines_to_transactions,
+    load_apbn_budget,
     load_djpk_apbd,
+    load_lhkpn_records,
     load_lpse_procurement,
     load_ocds_releases,
 )
@@ -184,12 +187,14 @@ def run_bundle_audit(bundle: dict):
             cash_after=parse_currency(w.get("cash_after")),
             debt_before=parse_currency(w.get("debt_before")),
             debt_after=parse_currency(w.get("debt_after")),
+            securities_value=parse_currency(w.get("securities_value")),
             snapshots=tuple(
                 WealthSnapshot(
                     year=int(s["year"]),
                     total_wealth=float(parse_currency(s["total_wealth"]) or 0.0),
                     cash_equivalents=parse_currency(s.get("cash_equivalents")),
                     property_assets=parse_currency(s.get("property_assets")),
+                    securities_value=parse_currency(s.get("securities_value")),
                     debt=parse_currency(s.get("debt")),
                 )
                 for s in w.get("snapshots", [])
@@ -310,6 +315,24 @@ def main(argv: list[str] | None = None) -> int:
     p_lpse.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_lpse.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
+    p_apbn = sub.add_parser(
+        "apbn",
+        help="Parse & audit an Indonesian Central Government APBN (Kemenkeu/DJA) CSV or JSON export.",
+    )
+    p_apbn.add_argument("apbn_path", type=Path, help="Path to APBN CSV or JSON file.")
+    p_apbn.add_argument("--entity", default="APBN Kemenkeu", help="Central budget / ministry label.")
+    p_apbn.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
+    p_apbn.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
+    p_lhkpn = sub.add_parser(
+        "lhkpn",
+        help="Screen e-Announcement LHKPN KPK CSV/JSON wealth disclosures (self-reported).",
+    )
+    p_lhkpn.add_argument("lhkpn_path", type=Path, help="Path to e-LHKPN CSV or JSON file.")
+    p_lhkpn.add_argument("--entity", default="LHKPN Screening", help="Official or agency label.")
+    p_lhkpn.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
+    p_lhkpn.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
     args = parser.parse_args(argv)
 
     if args.command == "fiscal":
@@ -331,6 +354,15 @@ def main(argv: list[str] | None = None) -> int:
         fiscal_mod = evaluate_fiscal_audit(txs)
         net_mod = evaluate_network_risk([], [], [], transactions=txs)
         res = compute_composite_index(args.entity, [fiscal_mod, net_mod])
+    elif args.command == "apbn":
+        lines = load_apbn_budget(args.apbn_path)
+        txs = apbn_lines_to_transactions(lines)
+        fiscal_mod = evaluate_fiscal_audit(txs, data_granularity="aggregate")
+        res = compute_composite_index(args.entity, [fiscal_mod])
+    elif args.command == "lhkpn":
+        records = load_lhkpn_records(args.lhkpn_path)
+        wealth_mod = evaluate_wealth_delta(records)
+        res = compute_composite_index(args.entity, [wealth_mod])
     else:
         bundle = load_bundle_json(args.json_path)
         res = run_bundle_audit(bundle)

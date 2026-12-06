@@ -78,6 +78,7 @@ class OfficialProfile:
     total_career_years: float = 0.0
     education_records: tuple[EducationRecord, ...] = ()
     source_url: str = ""
+    verifiability: str = "institutional_roster"  # verified_registry | institutional_roster | self_reported | unspecified
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,7 @@ class BackgroundSignal:
     description: str
     year: int
     source_url: str = ""
+    verifiability: str = "verified_registry"  # verified_judicial | verified_registry | institutional_roster | self_reported | unspecified
 
 
 @dataclass(frozen=True)
@@ -130,6 +132,7 @@ class WealthSnapshot:
     total_wealth: float
     cash_equivalents: Optional[float] = None
     property_assets: Optional[float] = None
+    securities_value: Optional[float] = None
     debt: Optional[float] = None
 
 
@@ -147,8 +150,10 @@ class WealthRecord:
     cash_after: Optional[float] = None
     debt_before: Optional[float] = None
     debt_after: Optional[float] = None
+    securities_value: Optional[float] = None
     snapshots: tuple[WealthSnapshot, ...] = ()
     source_url: str = ""
+    verifiability: str = "self_reported"  # self_reported (e.g. LHKPN) | verified_registry | unspecified
 
 
 @dataclass(frozen=True)
@@ -168,6 +173,7 @@ class FiscalTransaction:
     submission_days: Optional[int] = None
     procurement_method: Optional[str] = None  # tender | pengadaan_langsung | e_katalog
     source_url: str = ""
+    verifiability: str = "verified_fiscal"  # verified_fiscal | verified_registry | self_reported | unspecified
 
 
 @dataclass(frozen=True)
@@ -190,3 +196,12 @@ def collect_sources(items: Iterable[object]) -> tuple[str, ...]:
         if url and url not in seen:
             seen.append(url)
     return tuple(seen)
+
+
+def summarize_verifiability(items: Iterable[object]) -> dict[str, int]:
+    """Count evidence records by verifiability tier (e.g. verified_fiscal vs self_reported)."""
+    counts: dict[str, int] = {}
+    for item in items:
+        tier = str(getattr(item, "verifiability", "unspecified") or "unspecified")
+        counts[tier] = counts.get(tier, 0) + 1
+    return counts

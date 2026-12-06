@@ -1,14 +1,22 @@
 """civicmetric: Open-source mathematical toolkit for public fiscal & governance auditing."""
 
 from .adapters import (
+    APBNBudgetLine,
     BPSIndicatorRow,
     DJPKBudgetLine,
+    apbn_lines_to_transactions,
     bps_series_by_region,
     djpk_lines_to_transactions,
+    load_apbn_budget,
     load_bps_csv,
     load_djpk_apbd,
+    load_lhkpn_records,
+    load_lkpp_blacklist,
     load_lpse_procurement,
+    load_ma_verdicts,
     load_ocds_releases,
+    load_official_roster,
+    summarize_apbn_structure,
 )
 from .background import evaluate_background
 from .entity import (
@@ -65,6 +73,7 @@ from .schemas import (
     WealthRecord,
     WealthSnapshot,
     parse_currency,
+    summarize_verifiability,
 )
 from .technocracy import evaluate_technocracy, score_education_quality, score_official_technocracy
 from .wealth import compute_cagr, compute_unexplained_inflow, evaluate_wealth_delta
@@ -73,6 +82,7 @@ __version__ = "0.3.0"
 
 __all__ = [
     "__version__",
+    "APBNBudgetLine",
     "BENFORD_EXPECTED",
     "BENFORD_SECOND_EXPECTED",
     "BPSIndicatorRow",
@@ -90,6 +100,7 @@ __all__ = [
     "WealthRecord",
     "WealthSnapshot",
     "analyze_bipartite_procurement_graph",
+    "apbn_lines_to_transactions",
     "benford_first_digit_test",
     "benford_second_digit_test",
     "bps_series_by_region",
@@ -113,10 +124,15 @@ __all__ = [
     "evaluate_technocracy",
     "evaluate_wealth_delta",
     "last_two_digits_rounding_test",
+    "load_apbn_budget",
     "load_bps_csv",
     "load_djpk_apbd",
+    "load_lhkpn_records",
+    "load_lkpp_blacklist",
     "load_lpse_procurement",
+    "load_ma_verdicts",
     "load_ocds_releases",
+    "load_official_roster",
     "normalize_company_name",
     "normalize_person_name",
     "panel_difference_in_differences",
@@ -126,6 +142,8 @@ __all__ = [
     "score_official_technocracy",
     "score_policy_program",
     "shortest_path_distance",
+    "summarize_apbn_structure",
+    "summarize_verifiability",
     "to_json",
     "to_markdown",
     "to_terminal",

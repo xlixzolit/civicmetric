@@ -56,6 +56,7 @@ def evaluate_wealth_delta(
     excess_ratio_threshold: float = 1.5,
     cagr_threshold: float = 0.25,
     expected_asset_return: float = 0.06,
+    business_asset_return: float = 0.15,
     savings_rate: float = 0.50,
 ) -> ModuleScore:
     """Evaluate pre- vs post-tenure wealth disclosures (e.g. LHKPN).
@@ -120,14 +121,34 @@ def evaluate_wealth_delta(
 
         delta = r.wealth_after - r.wealth_before
         cagr = compute_cagr(r.wealth_before, r.wealth_after, r.years_in_office)
+
+        # Blend expected asset return when declared securities/business holdings are reported
+        sec_val = r.securities_value
+        if sec_val is None and r.snapshots:
+            ordered_snaps = sorted(r.snapshots, key=lambda s: s.year)
+            sec_val = ordered_snaps[-1].securities_value
+        if sec_val is not None and sec_val > 0 and max(r.wealth_before, r.wealth_after) > 0:
+            sec_share = min(1.0, sec_val / max(r.wealth_before, r.wealth_after))
+            effective_return = (
+                sec_share * business_asset_return + (1.0 - sec_share) * expected_asset_return
+            )
+        else:
+            effective_return = expected_asset_return
+
         unexplained = compute_unexplained_inflow(
             r.wealth_before,
             r.wealth_after,
             r.years_in_office,
             r.estimated_official_income_total,
-            expected_asset_return=expected_asset_return,
+            expected_asset_return=effective_return,
             savings_rate=savings_rate,
         )
+
+        expected_asset_growth = max(
+            0.0,
+            max(0.0, r.wealth_before) * (((1.0 + effective_return) ** max(0.0, r.years_in_office)) - 1.0),
+        )
+        benchmark_capacity = max(0.0, r.estimated_official_income_total) + expected_asset_growth
 
         if r.estimated_official_income_total > 0:
             income_ratio = delta / r.estimated_official_income_total
@@ -135,6 +156,10 @@ def evaluate_wealth_delta(
         else:
             income_ratio = None
             unexplained_ratio = None
+
+        unexplained_capacity_ratio = (
+            unexplained / benchmark_capacity if benchmark_capacity > 0 else unexplained_ratio
+        )
 
         group_vals = peer_deltas.get(r.peer_group, [])
         if len(group_vals) >= 3:
@@ -146,14 +171,25 @@ def evaluate_wealth_delta(
         penalty = 0.0
         local_flags: list[str] = []
 
-        # 1. Unexplained net inflow (preferred over raw delta when positive)
-        if unexplained_ratio is not None and unexplained_ratio > 1.0:
-            penalty += min(45.0, 18.0 + (unexplained_ratio - 1.0) * 14.0)
-            local_flags.append(f"{r.official_id}:unexplained_net_inflow({unexplained_ratio:.2f}x_income)")
-        elif income_ratio is not None and income_ratio > excess_ratio_threshold:
-            excess = income_ratio - excess_ratio_threshold
+        # 1. Unexplained net inflow (scaled against total expected income + asset-return capacity)
+        if (
+            unexplained_capacity_ratio is not None
+            and unexplained_capacity_ratio > 1.0
+            and (unexplained_ratio is None or unexplained_ratio > 1.0)
+        ):
+            penalty += min(45.0, 18.0 + (unexplained_capacity_ratio - 1.0) * 14.0)
+            local_flags.append(
+                f"{r.official_id}:unexplained_net_inflow({unexplained_capacity_ratio:.2f}x_capacity)"
+            )
+        elif (
+            income_ratio is not None
+            and income_ratio > excess_ratio_threshold
+            and (benchmark_capacity <= 0 or delta / benchmark_capacity > excess_ratio_threshold)
+        ):
+            cap_ratio = delta / benchmark_capacity if benchmark_capacity > 0 else income_ratio
+            excess = cap_ratio - excess_ratio_threshold
             penalty += min(35.0, 15.0 + excess * 12.0)
-            local_flags.append(f"{r.official_id}:wealth_exceeds_official_income({income_ratio:.2f}x)")
+            local_flags.append(f"{r.official_id}:wealth_exceeds_official_income({cap_ratio:.2f}x)")
 
         # 2. High CAGR
         if cagr is not None and cagr > cagr_threshold:
@@ -196,22 +232,29 @@ def evaluate_wealth_delta(
             )
             best_pct = -1.0
             for prev, curr in zip(ordered, ordered[1:]):
-                if prev.total_wealth > 0:
+                if prev.total_wealth > 0 and curr.total_wealth > 0:
+                    year_gap = max(1, curr.year - prev.year)
                     yoy_delta = curr.total_wealth - prev.total_wealth
-                    yoy_pct = yoy_delta / prev.total_wealth
-                    if yoy_pct > best_pct:
-                        best_pct = yoy_pct
+                    annualized_pct = (curr.total_wealth / prev.total_wealth) ** (1.0 / year_gap) - 1.0
+                    if annualized_pct > best_pct:
+                        best_pct = annualized_pct
                         max_yoy_jump = {
                             "from_year": prev.year,
                             "to_year": curr.year,
-                            "yoy_pct": round(yoy_pct * 100.0, 2),
+                            "year_gap": year_gap,
+                            "annualized_pct": round(annualized_pct * 100.0, 2),
                             "yoy_delta": round(yoy_delta, 2),
                         }
-                    if yoy_pct > 0.50 and (annual_income == 0.0 or yoy_delta > 0.75 * annual_income):
+                    if annualized_pct > 0.50 and (annual_income == 0.0 or (yoy_delta / year_gap) > 0.75 * annual_income):
                         penalty += 15.0
-                        local_flags.append(
-                            f"{r.official_id}:single_year_wealth_jump({curr.year}:+{yoy_pct * 100:.1f}%)"
-                        )
+                        if year_gap == 1:
+                            local_flags.append(
+                                f"{r.official_id}:single_year_wealth_jump({curr.year}:+{annualized_pct * 100:.1f}%)"
+                            )
+                        else:
+                            local_flags.append(
+                                f"{r.official_id}:rapid_multi_year_jump({prev.year}-{curr.year}:+{annualized_pct * 100:.1f}%/yr)"
+                            )
 
         # 5. Peer-group Z-score
         if peer_z is not None and peer_z > 2.0:
