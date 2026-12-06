@@ -180,6 +180,6 @@ pytest -v
 
 Contributions are welcome—especially open-data adapters for national/regional procurement and budget portals, econometric tests, and case-study notebooks. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License
+## License & Legal Notice
 
-MIT License — see [LICENSE](LICENSE).
+MIT License — see [LICENSE](LICENSE). For responsible use, statutory compliance boundaries (UU KIP, UU PDP, UU ITE, KUHP), and screening disclaimers, see [LEGAL.md](LEGAL.md).
