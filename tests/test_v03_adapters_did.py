@@ -108,6 +108,29 @@ class TestV03AdaptersAndPanelDiD(unittest.TestCase):
             self.assertEqual(len(lrows), 2)
             self.assertAlmostEqual(lrows[1].value, 74.92)
 
+    def test_panel_did_bootstrap_ci(self) -> None:
+        sig = panel_difference_in_differences(
+            {2020: 70.0, 2021: 70.5, 2022: 71.0, 2023: 76.0, 2024: 77.5},
+            {2020: 70.0, 2021: 70.4, 2022: 70.9, 2023: 71.2, 2024: 71.5},
+            treatment_year=2023,
+            higher_is_better=True,
+            bootstrap_samples=300,
+        )
+        ci = sig["bootstrap_ci"]
+        self.assertIsNotNone(ci)
+        self.assertTrue(ci["statistically_significant"])
+        self.assertGreater(ci["ci_low"], 0.0)
+
+        noisy = panel_difference_in_differences(
+            {2020: 70.0, 2021: 74.0, 2022: 68.0, 2023: 71.0, 2024: 70.5},
+            {2020: 70.0, 2021: 70.0, 2022: 70.0, 2023: 70.0, 2024: 70.0},
+            treatment_year=2023,
+            higher_is_better=True,
+            bootstrap_samples=300,
+        )
+        self.assertFalse(noisy["bootstrap_ci"]["statistically_significant"])
+        self.assertTrue(any("did_ci_includes_zero" in f for f in noisy["flags"]))
+
 
 if __name__ == "__main__":
     unittest.main()

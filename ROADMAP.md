@@ -2,20 +2,12 @@
 
 `civicmetric` is intentionally **CLI-first and library-only** (no web GUI) with zero external runtime dependencies.
 
-## Completed (`v0.1.0` – `v0.3.0`)
-- 6 core mathematical modules: `technocracy`, `policy` (Goodhart guard + DiD + Panel DiD with parallel-trends diagnostic), `network` (Dijkstra risk distance, triangles, Brandes betweenness, Label Propagation communities, bipartite buyer–supplier lock-in, `REVOLVING_DOOR`), `background`, `wealth` (unexplained net inflow, cash/debt surges, multi-year snapshots), and `fiscal` (Benford D1/D2, last-two-digits, Perpres PBJ Rp100M/Rp200M threshold bunching, single-bidding, participation drop-off, short windows, 3T thin-market HHI calibration, Q4 spikes).
-- Non-compensatory Weighted Geometric Mean + Hard Veto Risk Cap + Monte Carlo sensitivity + completeness score.
-- Native open-data adapters: DJPK Kemenkeu APBD (`.xls` SpreadsheetML), Indonesia LPSE/SIRUP (CSV/JSON), Indonesia BPS (wide/long CSV), and international OCDS JSON.
+## Completed (`v0.1.0` – `v0.4.0`)
+- 6 core mathematical modules: `technocracy` (incl. institution roster credential integrity), `policy` (Goodhart guard + DiD + Panel DiD with parallel-trends & Bootstrap CI), `network` (Dijkstra risk distance, triangles, Brandes betweenness, Label Propagation communities, bipartite buyer–supplier lock-in, `REVOLVING_DOOR`), `background`, `wealth` (securities-aware unexplained net inflow, annualized multi-year snapshots), and `fiscal` (Benford D1/D2, rounding, Perpres PBJ Rp100M/Rp200M bunching, single-bidding, 3T thin-market HHI, Q4 spikes, Bid-Rotation Cartel Detector, Unit-Price Reference Benchmark).
+- Non-compensatory Weighted Geometric Mean + Hard Veto Risk Cap + Monte Carlo sensitivity + completeness & `verifiability` tiers.
+- Native open-data adapters: DJPK APBD (`.xls`), APBN Kemenkeu (`civicmetric apbn`), LPSE/SIRUP (`civicmetric lpse`), BPS, OCDS, e-LHKPN (`civicmetric lhkpn`), LKPP Blacklist, Supreme Court (MA) verdicts, and `*.go.id` rosters.
+- Ex-Ante Corruption Prevention (`civicmetric screen`), Optimal Audit Allocation 0/1 Knapsack & Budget Reallocation (`civicmetric optimize`), Individual-inside-Institution screening (`individuals.py`), Entity Resolution (`entity.py`), ANSI terminal reports, `LEGAL.md`, and zero-dependency MCP Server (`civicmetric-mcp`).
 
-## Planned (`v0.4.0` – `v1.0.0`)
-1. **Entity Resolution:** Fuzzy/canonical matching for official and company names across procurement, beneficial ownership, and wealth disclosures.
-2. **Public Official & Registry Adapters (UU KIP compliant):** Structured parsers for official `*.go.id` leadership rosters, e-LHKPN summaries, Supreme Court verdict directory, and LKPP vendor blacklists (evidence-linked via `source_url`).
-3. **Collusion & Price Benchmarks:** Bid-rotation cartel detector and historical unit-price reference benchmarking.
-4. **Ex-Ante Corruption Prevention (`civicmetric screen`):**
-   - Pre-tender RUP/SIRUP gate (flagging contract splitting, compressed windows, and inflated ceilings before bidding opens).
-   - Pre-appointment conflict-of-interest & technocracy fit check.
-5. **Anti-Corruption Mathematical Optimization (`civicmetric optimize`):**
-   - **Optimal Audit Allocation:** Knapsack / linear optimization maximizing expected recovered risk ($\sum \text{Risk}_i \times \text{Value}_i$) under finite auditor capacity.
-   - **Budget Reallocation Simulator:** Quantitative sensitivity modeling of shifting routine overhead into productive capital expenditure.
-6. **Causal & Statistical Hardening:** Bootstrap confidence intervals for Panel DiD and expansion of empirical DJPK audits to all 514 Indonesian regencies/cities paired with BPS outcomes.
-7. **Web Single-Source Sync (Later):** Evaluate running `civicmetric` directly in-browser via Pyodide/WebAssembly (or shared test vectors) so `civicmetric-web` stays automatically in sync with the Python core.
+## Planned (`v0.5.0` – `v1.0.0`)
+1. **514-Regency Empirical Expansion:** Pair DJPK APBD data across all 514 Indonesian regencies/cities with BPS poverty/HDI outcomes using `panel_difference_in_differences` + Bootstrap CI.
+2. **Web Single-Source Sync (Later):** Evaluate running `civicmetric` directly in-browser via Pyodide/WebAssembly (or shared test vectors) so `civicmetric-web` stays automatically in sync with the Python core.

@@ -2,6 +2,23 @@
 
 All notable changes to `civicmetric` are documented in this file.
 
+## [0.4.0] - 2026-12-06
+
+### Added
+- **Entity Resolution (`civicmetric.entity`):** Zero-dependency Indonesian company (`PT`/`CV`/`UD`/`Tbk`) and official title (`Dr.`/`Ir.`/`H.`/`M.T.`) canonical matching.
+- **ANSI Terminal Report (`civicmetric.report.to_terminal`):** High-contrast Unicode bars and boxes with `NO_COLOR` support.
+- **APBN Kemenkeu & UU KIP Registry Adapters (`civicmetric.adapters.apbn`, `civicmetric.adapters.registry`):** Parsers for central-government APBN (`civicmetric apbn`), e-Announcement LHKPN (`civicmetric lhkpn`), LKPP Vendor Blacklist, Supreme Court (MA) verdicts, and `*.go.id` leadership rosters, with explicit `verifiability` provenance tiers (`verified_fiscal`, `verified_judicial`, `verified_registry`, `institutional_roster`, `self_reported`).
+- **Collusion & Price Benchmarks (`civicmetric.fiscal`):** `detect_bid_rotation` cartel ring detector and `benchmark_unit_prices` historical/reference markup detector.
+- **Ex-Ante Corruption Prevention (`civicmetric.prevention`, `civicmetric screen`):** Pre-tender RUP/SIRUP gate (`PASS`/`REVIEW`/`HOLD`) and pre-appointment conflict-of-interest & technocracy gate.
+- **Mathematical Optimization (`civicmetric.optimize`, `civicmetric optimize`):** Exact 0/1 Knapsack `optimize_audit_allocation` under finite auditor hours and `simulate_budget_reallocation` sensitivity model.
+- **Individual-inside-Institution Screening (`civicmetric.individuals`, `civicmetric.technocracy`):** Institution roster credential integrity checks (unaccredited campuses, non-degree member share, missing S1 records), cross-registry auto-matcher, PPK/official repeat-award tracker, and LHKPN peer-group benchmark.
+- **Bootstrap Confidence Interval (`civicmetric.policy`):** Non-parametric bootstrap CI added to `panel_difference_in_differences`.
+- **Zero-Dependency MCP Server (`civicmetric-mcp`):** Stdio JSON-RPC 2.0 Model Context Protocol server exposing 6 audit/screening/optimization tools directly to AI agents.
+- **Legal Notice (`LEGAL.md`):** Clear responsible-use boundaries and Indonesian statutory compliance guide.
+
+### Fixed
+- `wealth.py`: Blended expected return for declared `securities_value` (entrepreneur/asset-rich officials) and annualized multi-year snapshot gaps so multi-year spans are not misflagged as single-year jumps.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

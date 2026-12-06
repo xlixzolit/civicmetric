@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from statistics import mean
+import random
+from statistics import mean, stdev
 from typing import Iterable, Mapping
 
 from .schemas import ModuleScore, PolicyProgram, collect_sources
@@ -31,11 +32,15 @@ def panel_difference_in_differences(
     treatment_year: int,
     higher_is_better: bool = True,
     parallel_trend_tolerance: float = 0.25,
+    bootstrap_samples: int = 500,
+    confidence_level: float = 0.95,
+    bootstrap_seed: int = 42,
 ) -> dict:
-    """Multi-period Panel Difference-in-Differences with pre-treatment parallel-trends diagnostic.
+    """Multi-period Panel Difference-in-Differences with parallel-trends diagnostic and Bootstrap CI.
 
     Checks whether treated and control regions moved along comparable trajectories before
-    `treatment_year` before attributing post-treatment divergence to the policy.
+    `treatment_year`, and estimates a non-parametric bootstrap confidence interval across
+    pre/post period gaps when multiple periods are available.
     """
     shared_years = sorted(set(treat_series.keys()) & set(control_series.keys()))
     pre_years = [y for y in shared_years if y < treatment_year]
@@ -48,6 +53,7 @@ def panel_difference_in_differences(
             "post_years": post_years,
             "parallel_trends_ok": None,
             "max_pre_divergence": None,
+            "bootstrap_ci": None,
             "flags": ("insufficient_panel_years",),
         }
 
@@ -81,6 +87,39 @@ def panel_difference_in_differences(
     else:
         flags.append("single_pre_period_cannot_verify_parallel_trends")
 
+    # Non-parametric bootstrap confidence interval over period-level treatment-control gaps
+    bootstrap_ci: dict | None = None
+    if bootstrap_samples >= 20 and (len(pre_years) >= 2 or len(post_years) >= 2):
+        sign = 1.0 if higher_is_better else -1.0
+        pre_gaps = [treat_series[y] - control_series[y] for y in pre_years]
+        post_gaps = [treat_series[y] - control_series[y] for y in post_years]
+        rng = random.Random(bootstrap_seed)
+        n_pre = len(pre_gaps)
+        n_post = len(post_gaps)
+        draws: list[float] = []
+        for _ in range(bootstrap_samples):
+            pre_m = sum(pre_gaps[rng.randrange(n_pre)] for _ in range(n_pre)) / n_pre
+            post_m = sum(post_gaps[rng.randrange(n_post)] for _ in range(n_post)) / n_post
+            draws.append(sign * (post_m - pre_m))
+        draws.sort()
+        alpha = max(0.001, min(0.5, (1.0 - confidence_level) / 2.0))
+        lo_idx = max(0, min(len(draws) - 1, int(alpha * len(draws))))
+        hi_idx = max(0, min(len(draws) - 1, int((1.0 - alpha) * len(draws)) - 1))
+        ci_low = round(draws[lo_idx], 4)
+        ci_high = round(draws[hi_idx], 4)
+        se = round(stdev(draws), 4) if len(draws) >= 2 else 0.0
+        significant = (ci_low > 0.0) or (ci_high < 0.0)
+        bootstrap_ci = {
+            "level": confidence_level,
+            "samples": bootstrap_samples,
+            "ci_low": ci_low,
+            "ci_high": ci_high,
+            "se": se,
+            "statistically_significant": significant,
+        }
+        if not significant:
+            flags.append(f"did_ci_includes_zero({ci_low:+.3f}..{ci_high:+.3f})")
+
     if did < 0:
         flags.append(f"negative_panel_did({did:+.3f})")
 
@@ -94,6 +133,7 @@ def panel_difference_in_differences(
         "post_years": post_years,
         "parallel_trends_ok": parallel_ok,
         "max_pre_divergence": max_div,
+        "bootstrap_ci": bootstrap_ci,
         "flags": tuple(flags),
     }
 

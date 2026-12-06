@@ -193,7 +193,9 @@ class TestV02Upgrades(unittest.TestCase):
                 with self.assertRaises(SystemExit) as cm:
                     cli_main(["--version"])
             self.assertEqual(cm.exception.code, 0)
-            self.assertIn("civicmetric 0.3.0", vbuf.getvalue())
+            from civicmetric import __version__
+
+        self.assertIn(f"civicmetric {__version__}", vbuf.getvalue())
 
     def test_thin_market_3t_hhi_calibration_prevents_false_positive_veto(self) -> None:
         # 2 local contractors splitting work 50/50 -> raw HHI = 5000, but normalized excess HHI = 0
