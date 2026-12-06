@@ -176,6 +176,23 @@ pytest -v
 
 ---
 
+## AI Agent Integration (MCP Server) & Web Calculator
+
+- **Live 100% Client-Side Web Calculator:** https://xlixzolit.github.io/civicmetric-web/ (zero server, zero database, runs offline in browser)
+- **Built-in Zero-Dependency MCP Server (`civicmetric-mcp`):** Connect Claude Desktop, Cursor, Antigravity, or any MCP-compatible AI agent directly to `civicmetric`'s audit, ex-ante screening, LHKPN, and entity-resolution tools:
+
+```json
+{
+  "mcpServers": {
+    "civicmetric": {
+      "command": "civicmetric-mcp"
+    }
+  }
+}
+```
+
+---
+
 ## Contributing
 
 Contributions are welcome—especially open-data adapters for national/regional procurement and budget portals, econometric tests, and case-study notebooks. See [CONTRIBUTING.md](CONTRIBUTING.md).

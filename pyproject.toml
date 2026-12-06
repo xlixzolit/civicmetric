@@ -41,6 +41,7 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 civicmetric = "civicmetric.cli:main"
+civicmetric-mcp = "civicmetric.mcp_server:main"
 
 [project.urls]
 Homepage = "https://github.com/xlixzolit/civicmetric"
