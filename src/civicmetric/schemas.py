@@ -172,6 +172,8 @@ class FiscalTransaction:
     registered_bidders: Optional[int] = None
     submission_days: Optional[int] = None
     procurement_method: Optional[str] = None  # tender | pengadaan_langsung | e_katalog
+    co_bidders: tuple[str, ...] = ()  # participating vendor IDs in the tender (for bid-rotation analysis)
+    unit_price: Optional[float] = None  # contract unit price (for price-reference benchmarking)
     source_url: str = ""
     verifiability: str = "verified_fiscal"  # verified_fiscal | verified_registry | self_reported | unspecified
 

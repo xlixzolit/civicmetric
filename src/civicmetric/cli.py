@@ -75,6 +75,12 @@ def load_fiscal_csv(path: Path) -> list[FiscalTransaction]:
                     registered_bidders=_parse_opt_int(row.get("registered_bidders")),
                     submission_days=_parse_opt_int(row.get("submission_days")),
                     procurement_method=(row.get("procurement_method") or "").strip() or None,
+                    co_bidders=tuple(
+                        b.strip()
+                        for b in (row.get("co_bidders") or "").replace(";", ",").split(",")
+                        if b.strip()
+                    ),
+                    unit_price=parse_currency(row.get("unit_price")),
                     source_url=(row.get("source_url") or "").strip(),
                 )
             )
@@ -222,6 +228,8 @@ def run_bundle_audit(bundle: dict):
                 int(t["submission_days"]) if t.get("submission_days") is not None else None
             ),
             procurement_method=t.get("procurement_method"),
+            co_bidders=tuple(t.get("co_bidders", ())),
+            unit_price=parse_currency(t.get("unit_price")),
             source_url=t.get("source_url", ""),
         )
         for t in bundle.get("fiscal_transactions", [])

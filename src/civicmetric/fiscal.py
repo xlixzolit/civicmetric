@@ -13,9 +13,10 @@ Implements:
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from itertools import combinations
 import math
 from statistics import median
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 from .schemas import FiscalTransaction, ModuleScore, collect_sources
 
@@ -298,6 +299,173 @@ def year_end_spending_spike(transactions: Iterable[FiscalTransaction]) -> dict:
     }
 
 
+def detect_bid_rotation(
+    transactions: Iterable[FiscalTransaction],
+    min_co_bids: int = 3,
+    min_rotation_rate: float = 0.60,
+) -> dict:
+    """Detect bid-rotation cartel patterns among co-bidding procurement vendors.
+
+    Flags vendor pairs (and merges overlapping pairs into rings) that repeatedly
+    bid together on tenders, where multiple members take turns winning with a high
+    consecutive alternation rate.
+    """
+    tx_list = [t for t in transactions if t.vendor_id and t.co_bidders]
+    if not tx_list:
+        return {"flagged": False, "evaluated_tenders": 0, "suspect_rings": []}
+
+    pair_tenders: dict[tuple[str, str], list[FiscalTransaction]] = defaultdict(list)
+    for t in tx_list:
+        participants = sorted({v.strip() for v in (*t.co_bidders, t.vendor_id) if v and v.strip()})
+        if len(participants) < 2:
+            continue
+        for a, b in combinations(participants, 2):
+            pair_tenders[(a, b)].append(t)
+
+    suspect_pairs: list[tuple[tuple[str, str], list[FiscalTransaction], dict[str, int], float]] = []
+    for pair, shared in pair_tenders.items():
+        if len(shared) < min_co_bids:
+            continue
+        ordered = sorted(shared, key=lambda x: (x.month, x.tx_id))
+        winners = [t.vendor_id for t in ordered if t.vendor_id in pair]
+        if len(winners) < min_co_bids:
+            continue
+        win_counts = Counter(winners)
+        # Both vendors must actually win at least once (pure 1-sided dominance is not rotation)
+        if len(win_counts) < 2:
+            continue
+        switches = sum(1 for prev_w, curr_w in zip(winners, winners[1:]) if prev_w != curr_w)
+        rotation_rate = switches / (len(winners) - 1) if len(winners) > 1 else 0.0
+        if rotation_rate >= min_rotation_rate:
+            suspect_pairs.append((pair, ordered, dict(win_counts), rotation_rate))
+
+    if not suspect_pairs:
+        return {"flagged": False, "evaluated_tenders": len(tx_list), "suspect_rings": []}
+
+    # Merge overlapping suspect pairs into connected vendor rings
+    adj: dict[str, set[str]] = defaultdict(set)
+    for (a, b), _, _, _ in suspect_pairs:
+        adj[a].add(b)
+        adj[b].add(a)
+
+    visited: set[str] = set()
+    rings: list[dict] = []
+    for node in sorted(adj):
+        if node in visited:
+            continue
+        comp: list[str] = []
+        stack = [node]
+        visited.add(node)
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            for nb in sorted(adj[cur]):
+                if nb not in visited:
+                    visited.add(nb)
+                    stack.append(nb)
+        comp_set = set(comp)
+        comp_tenders = sorted(
+            [
+                t
+                for t in tx_list
+                if t.vendor_id in comp_set
+                and len({v.strip() for v in (*t.co_bidders, t.vendor_id) if v} & comp_set) >= 2
+            ],
+            key=lambda x: (x.month, x.tx_id),
+        )
+        winners = [t.vendor_id for t in comp_tenders if t.vendor_id]
+        switches = sum(1 for p, c in zip(winners, winners[1:]) if p != c)
+        rot_rate = switches / (len(winners) - 1) if len(winners) > 1 else 0.0
+        rings.append(
+            {
+                "vendors": sorted(comp),
+                "shared_tenders": len(comp_tenders),
+                "wins": dict(Counter(winners)),
+                "rotation_rate": round(rot_rate, 3),
+                "total_value": round(sum(t.amount for t in comp_tenders), 2),
+                "tender_ids": [t.tx_id for t in comp_tenders],
+            }
+        )
+
+    rings.sort(key=lambda r: (r["shared_tenders"], r["total_value"]), reverse=True)
+    return {
+        "flagged": bool(rings),
+        "evaluated_tenders": len(tx_list),
+        "suspect_rings": rings,
+    }
+
+
+def benchmark_unit_prices(
+    transactions: Iterable[FiscalTransaction],
+    reference_prices: Mapping[str, float] | None = None,
+    markup_threshold: float = 1.35,
+    z_threshold: float = 2.5,
+    min_group_size: int = 3,
+) -> dict:
+    """Benchmark contract unit prices against external reference prices or historical category medians.
+
+    Flags items whose unit price exceeds the reference/median by at least `markup_threshold`
+    (default +35%) and, when historical dispersion exists, exceeds `z_threshold` robust Z-score.
+    """
+    tx_list = [t for t in transactions if t.unit_price is not None and t.unit_price > 0]
+    if not tx_list:
+        return {
+            "flagged": False,
+            "evaluated_count": 0,
+            "reference_medians": {},
+            "anomalies": [],
+        }
+
+    ext_refs = {k.lower(): float(v) for k, v in (reference_prices or {}).items() if v > 0}
+    by_cat: dict[str, list[FiscalTransaction]] = defaultdict(list)
+    for t in tx_list:
+        by_cat[t.category].append(t)
+
+    ref_medians: dict[str, float] = {}
+    anomalies: list[dict] = []
+
+    for cat, items in by_cat.items():
+        prices = [float(t.unit_price) for t in items if t.unit_price is not None]
+        ext_ref = ext_refs.get(cat.lower())
+        if ext_ref is not None:
+            ref_price = ext_ref
+            mad = 0.0
+        elif len(prices) >= min_group_size:
+            ref_price = median(prices)
+            mad = median([abs(p - ref_price) for p in prices])
+        else:
+            continue
+
+        if ref_price <= 0:
+            continue
+        ref_medians[cat] = round(ref_price, 2)
+
+        for t in items:
+            assert t.unit_price is not None
+            ratio = t.unit_price / ref_price
+            robust_z = (0.6745 * (t.unit_price - ref_price) / mad) if mad > 0 else None
+            if ratio >= markup_threshold and (robust_z is None or robust_z >= z_threshold):
+                anomalies.append(
+                    {
+                        "tx_id": t.tx_id,
+                        "category": cat,
+                        "vendor_id": t.vendor_id,
+                        "unit_price": round(t.unit_price, 2),
+                        "reference_price": round(ref_price, 2),
+                        "markup_pct": round((ratio - 1.0) * 100.0, 2),
+                        "robust_z": round(robust_z, 3) if robust_z is not None else None,
+                    }
+                )
+
+    anomalies.sort(key=lambda a: a["markup_pct"], reverse=True)
+    return {
+        "flagged": bool(anomalies),
+        "evaluated_count": len(tx_list),
+        "reference_medians": ref_medians,
+        "anomalies": anomalies,
+    }
+
+
 def evaluate_fiscal_audit(
     transactions: Iterable[FiscalTransaction],
     data_granularity: str = "transaction",  # transaction | aggregate
@@ -355,6 +523,9 @@ def evaluate_fiscal_audit(
     window_txs = [t for t in txs if t.submission_days is not None]
     short_windows = [t.tx_id for t in window_txs if t.submission_days < short_window_days]
     short_window_rate = len(short_windows) / len(window_txs) if window_txs else 0.0
+
+    bid_rotation = detect_bid_rotation(txs)
+    price_benchmark = benchmark_unit_prices(txs)
 
     # Completeness
     comp_parts = [
@@ -436,6 +607,20 @@ def evaluate_fiscal_audit(
         penalty += min(18.0, short_window_rate * 30.0)
         flags.append(f"short_submission_window({len(short_windows)}/{len(window_txs)})")
 
+    if bid_rotation["flagged"]:
+        top_ring = bid_rotation["suspect_rings"][0]
+        penalty += min(25.0, 15.0 + 5.0 * len(bid_rotation["suspect_rings"])) * context_damp
+        flags.append(
+            f"bid_rotation_cartel_signal(rings={len(bid_rotation['suspect_rings'])},"
+            f"rot={top_ring['rotation_rate']*100:.0f}%)"
+        )
+
+    if price_benchmark["flagged"]:
+        anom_count = len(price_benchmark["anomalies"])
+        max_markup = price_benchmark["anomalies"][0]["markup_pct"]
+        penalty += min(20.0, 8.0 + 4.0 * anom_count)
+        flags.append(f"unit_price_markup_anomaly({anom_count}_items,max=+{max_markup:.0f}%)")
+
     score = max(0.0, min(100.0, 100.0 - penalty))
     return ModuleScore(
         module="fiscal",
@@ -457,6 +642,8 @@ def evaluate_fiscal_audit(
             "near_hps_count": len(near_hps),
             "single_bid_rate": round(single_bid_rate, 3),
             "short_window_rate": round(short_window_rate, 3),
+            "bid_rotation": bid_rotation,
+            "price_benchmark": price_benchmark,
         },
         sources=collect_sources(txs),
     )
