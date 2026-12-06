@@ -21,6 +21,7 @@ from .background import evaluate_background
 from .composite import compute_composite_index
 from .fiscal import evaluate_fiscal_audit
 from .network import evaluate_network_risk
+from .optimize import optimize_audit_allocation
 from .policy import evaluate_policies
 from .prevention import screen_pre_appointment, screen_pretender_packages
 from .report import to_json, to_markdown, to_terminal
@@ -351,6 +352,15 @@ def main(argv: list[str] | None = None) -> int:
     p_screen.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
     p_screen.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
 
+    p_opt = sub.add_parser(
+        "optimize",
+        help="Solve Optimal Audit Allocation (0/1 Knapsack) under finite auditor hours.",
+    )
+    p_opt.add_argument("opt_path", type=Path, help="Path to LPSE/SIRUP CSV or JSON file.")
+    p_opt.add_argument("--max-hours", type=int, default=40, help="Total auditor hours available.")
+    p_opt.add_argument("--format", choices=["auto", "terminal", "markdown", "json"], default="auto")
+    p_opt.add_argument("-o", "--output", type=Path, default=None, help="Optional output file path.")
+
     args = parser.parse_args(argv)
 
     if args.command == "fiscal":
@@ -407,6 +417,53 @@ def main(argv: list[str] | None = None) -> int:
                     f"Rp {pkg['ceiling_value']:,.0f} | {rs} |"
                 )
             md_lines.extend(["", f"> {gate['note']}"])
+            output = "\n".join(md_lines) + "\n"
+        if args.output is not None:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(output, encoding="utf-8")
+        else:
+            sys.stdout.write(output)
+        return 0
+    elif args.command == "optimize":
+        txs = load_lpse_procurement(args.opt_path)
+        gate = screen_pretender_packages(txs)
+        candidates = []
+        for pkg in gate["packages"]:
+            val = pkg["ceiling_value"]
+            est_hours = 4 if val < 200_000_000 else (8 if val < 2_000_000_000 else 16)
+            candidates.append(
+                {
+                    "project_id": pkg["tx_id"],
+                    "institution": pkg["institution"],
+                    "category": pkg["category"],
+                    "value": val,
+                    "risk_score": max(5.0, pkg["risk_score"]),
+                    "audit_hours": est_hours,
+                }
+            )
+        plan = optimize_audit_allocation(candidates, max_hours=args.max_hours)
+        fmt = args.format
+        if fmt == "auto":
+            fmt = "terminal" if (args.output is None and sys.stdout.isatty()) else "markdown"
+        if fmt == "json":
+            output = json.dumps(plan, indent=2, ensure_ascii=False)
+        else:
+            md_lines = [
+                "# CivicMetric Optimal Audit Allocation Plan",
+                "",
+                f"- **Solver:** `{plan['solver']}`",
+                f"- **Capacity Used:** `{plan['hours_used']} / {plan['max_hours']} hours`",
+                f"- **Expected Risk Value Covered:** `Rp {plan['total_expected_risk_value']:,.0f}` "
+                f"(`{plan['coverage_pct_of_total_risk']:.1f}%` of total risk)",
+                "",
+                "| Project | Institution | Value | Risk | Hours | Expected Risk Value |",
+                "|---|---|---:|---:|---:|---:|",
+            ]
+            for sp in plan["selected_projects"]:
+                md_lines.append(
+                    f"| `{sp['project_id']}` | {sp['institution']} | Rp {sp['value']:,.0f} | "
+                    f"{sp['risk_score']:.0f} | {sp['audit_hours']}h | Rp {sp['expected_risk_value']:,.0f} |"
+                )
             output = "\n".join(md_lines) + "\n"
         if args.output is not None:
             args.output.parent.mkdir(parents=True, exist_ok=True)

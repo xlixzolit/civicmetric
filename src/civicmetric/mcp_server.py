@@ -20,6 +20,7 @@ from typing import Any
 from . import __version__
 from .entity import resolve_entities
 from .fiscal import evaluate_fiscal_audit
+from .optimize import optimize_audit_allocation, simulate_budget_reallocation
 from .prevention import screen_pre_appointment, screen_pretender_packages
 from .schemas import (
     BackgroundSignal,
@@ -119,6 +120,21 @@ TOOLS: list[dict[str, Any]] = [
                 "threshold": {"type": "number", "default": 0.85},
             },
             "required": ["names"],
+        },
+    },
+    {
+        "name": "optimize_audit_allocation",
+        "description": (
+            "Solve exact 0/1 Knapsack audit allocation maximizing expected recoverable risk value "
+            "under finite auditor hours."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "candidates": {"type": "array", "items": {"type": "object"}},
+                "max_hours": {"type": "integer", "default": 40},
+            },
+            "required": ["candidates"],
         },
     },
 ]
@@ -241,6 +257,12 @@ def _call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             threshold=float(args.get("threshold", 0.85)),
         )
         return {"resolved_mapping": mapping}
+
+    if name == "optimize_audit_allocation":
+        return optimize_audit_allocation(
+            args.get("candidates", []),
+            max_hours=int(args.get("max_hours", 40)),
+        )
 
     raise ValueError(f"Unknown tool: {name}")
 

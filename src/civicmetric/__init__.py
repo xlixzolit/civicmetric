@@ -57,6 +57,12 @@ from .network import (
     shortest_path_distance,
     weighted_risk_distance,
 )
+from .optimize import (
+    DEFAULT_FISCAL_MULTIPLIERS,
+    AuditCandidate,
+    optimize_audit_allocation,
+    simulate_budget_reallocation,
+)
 from .policy import (
     difference_in_differences,
     evaluate_policies,
@@ -86,9 +92,11 @@ __version__ = "0.3.0"
 __all__ = [
     "__version__",
     "APBNBudgetLine",
+    "AuditCandidate",
     "BENFORD_EXPECTED",
     "BENFORD_SECOND_EXPECTED",
     "BPSIndicatorRow",
+    "DEFAULT_FISCAL_MULTIPLIERS",
     "DEFAULT_WEIGHTS",
     "DJPKBudgetLine",
     "INDONESIA_LEGAL_THRESHOLDS",
@@ -140,6 +148,7 @@ __all__ = [
     "load_official_roster",
     "normalize_company_name",
     "normalize_person_name",
+    "optimize_audit_allocation",
     "panel_difference_in_differences",
     "parse_currency",
     "resolve_entities",
@@ -149,6 +158,7 @@ __all__ = [
     "screen_pre_appointment",
     "screen_pretender_packages",
     "shortest_path_distance",
+    "simulate_budget_reallocation",
     "summarize_apbn_structure",
     "summarize_verifiability",
     "to_json",

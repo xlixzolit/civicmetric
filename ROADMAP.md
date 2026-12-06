@@ -18,3 +18,4 @@
    - **Optimal Audit Allocation:** Knapsack / linear optimization maximizing expected recovered risk ($\sum \text{Risk}_i \times \text{Value}_i$) under finite auditor capacity.
    - **Budget Reallocation Simulator:** Quantitative sensitivity modeling of shifting routine overhead into productive capital expenditure.
 6. **Causal & Statistical Hardening:** Bootstrap confidence intervals for Panel DiD and expansion of empirical DJPK audits to all 514 Indonesian regencies/cities paired with BPS outcomes.
+7. **Web Single-Source Sync (Later):** Evaluate running `civicmetric` directly in-browser via Pyodide/WebAssembly (or shared test vectors) so `civicmetric-web` stays automatically in sync with the Python core.
