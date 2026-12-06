@@ -146,6 +146,25 @@ def score_official_technocracy(
     if domain_match == 0.0 and profile.relevant_years < 2.0:
         flags.append(f"{profile.official_id}:non_technocratic_mismatch")
 
+    # Credential integrity checks (unverified S2/S3 campus, missing S1/D3 record, unaccredited penalty)
+    lvl_norm = profile.education_level.strip().lower()
+    if lvl_norm in {"master", "doctorate"}:
+        if not profile.education_records:
+            flags.append(f"{profile.official_id}:unverified_postgraduate_institution")
+        else:
+            rec_levels = {er.level.strip().lower() for er in profile.education_records}
+            if rec_levels & {"master", "doctorate"} and not (rec_levels & {"bachelor", "diploma"}):
+                flags.append(f"{profile.official_id}:missing_undergraduate_record")
+
+    unacc_count = sum(
+        1
+        for er in profile.education_records
+        if er.accreditation_tier
+        and _ACCREDITATION_SCORES.get(er.accreditation_tier.strip().lower(), 1.0) <= 0.25
+    )
+    if unacc_count > 0:
+        raw_score = max(0.0, raw_score - 15.0)
+
     return round(raw_score, 2), round(completeness, 3), flags
 
 
@@ -171,34 +190,89 @@ def evaluate_technocracy(
     all_flags: list[str] = []
     extra_sources: list[str] = []
 
+    level_counts: dict[str, int] = {}
+    accred_counts: dict[str, int] = {"A": 0, "B": 0, "C": 0, "unaccredited": 0, "unverified": 0}
+    non_degree_members = 0
+    unaccredited_members = 0
+
     for p in items:
         sc, comp, fl = score_official_technocracy(p, program_quality_weight=program_quality_weight)
         scores.append(sc)
         completeness_vals.append(comp)
         all_flags.extend(fl)
-        for er in p.education_records:
-            if er.ranking_source_url and er.ranking_source_url not in extra_sources:
-                extra_sources.append(er.ranking_source_url)
+
+        lvl = (p.education_level or "unknown").strip().lower()
+        level_counts[lvl] = level_counts.get(lvl, 0) + 1
+        if lvl not in {"diploma", "bachelor", "master", "doctorate"}:
+            non_degree_members += 1
+
+        if not p.education_records:
+            accred_counts["unverified"] += 1
+        else:
+            has_unacc = False
+            best_tier = "unverified"
+            for er in p.education_records:
+                if er.ranking_source_url and er.ranking_source_url not in extra_sources:
+                    extra_sources.append(er.ranking_source_url)
+                t_raw = (er.accreditation_tier or "").strip().lower()
+                if t_raw in {"unaccredited", "tidak_terakreditasi"}:
+                    has_unacc = True
+                elif t_raw in {"a", "unggul"}:
+                    best_tier = "A"
+                elif t_raw in {"b", "baik_sekali", "baik sekali"} and best_tier not in {"A"}:
+                    best_tier = "B"
+                elif t_raw in {"c", "baik"} and best_tier not in {"A", "B"}:
+                    best_tier = "C"
+            if has_unacc:
+                accred_counts["unaccredited"] += 1
+                unaccredited_members += 1
+            else:
+                accred_counts[best_tier] += 1
+
         per_official[p.official_id] = {
             "name": p.name,
             "role": p.role,
+            "education_level": lvl,
             "score": sc,
             "completeness": comp,
             "flags": fl,
         }
 
-    mean_score = sum(scores) / len(scores)
-    mean_comp = sum(completeness_vals) / len(completeness_vals)
+    total_n = len(items)
+    non_degree_share = non_degree_members / total_n
+    unaccredited_share = unaccredited_members / total_n
+    roster_penalty = 0.0
+    if total_n >= 2 and non_degree_share >= 0.30:
+        roster_penalty += 10.0
+        all_flags.append(f"high_non_degree_member_share({non_degree_members}/{total_n})")
+    if unaccredited_members > 0:
+        roster_penalty += min(20.0, 12.0 * unaccredited_share + 5.0)
+        all_flags.append(f"unaccredited_member_credentials({unaccredited_members}/{total_n})")
+
+    mean_score = max(0.0, (sum(scores) / total_n) - roster_penalty)
+    mean_comp = sum(completeness_vals) / total_n
     base_sources = list(collect_sources(items))
     for s in extra_sources:
         if s not in base_sources:
             base_sources.append(s)
+
+    roster_composition = {
+        "total_members": total_n,
+        "level_distribution": level_counts,
+        "accreditation_distribution": accred_counts,
+        "non_degree_member_share": round(non_degree_share, 3),
+        "unaccredited_member_share": round(unaccredited_share, 3),
+    }
 
     return ModuleScore(
         module="technocracy",
         score=round(mean_score, 2),
         completeness=round(mean_comp, 3),
         flags=tuple(all_flags),
-        details={"count": len(items), "per_official": per_official},
+        details={
+            "count": total_n,
+            "roster_composition": roster_composition,
+            "per_official": per_official,
+        },
         sources=tuple(base_sources),
     )

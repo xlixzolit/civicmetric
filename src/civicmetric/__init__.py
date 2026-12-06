@@ -47,6 +47,11 @@ from .fiscal import (
     vendor_concentration_hhi,
     year_end_spending_spike,
 )
+from .individuals import (
+    benchmark_lhkpn_by_peer_group,
+    detect_official_vendor_repeat_awards,
+    match_officials_to_registries,
+)
 from .network import (
     analyze_bipartite_procurement_graph,
     brandes_betweenness_centrality,
@@ -112,6 +117,7 @@ __all__ = [
     "WealthSnapshot",
     "analyze_bipartite_procurement_graph",
     "apbn_lines_to_transactions",
+    "benchmark_lhkpn_by_peer_group",
     "benchmark_unit_prices",
     "benford_first_digit_test",
     "benford_second_digit_test",
@@ -126,6 +132,7 @@ __all__ = [
     "detect_bid_rotation",
     "detect_communities_label_propagation",
     "detect_conflict_triangles",
+    "detect_official_vendor_repeat_awards",
     "detect_threshold_bunching",
     "difference_in_differences",
     "djpk_lines_to_transactions",
@@ -146,6 +153,7 @@ __all__ = [
     "load_ma_verdicts",
     "load_ocds_releases",
     "load_official_roster",
+    "match_officials_to_registries",
     "normalize_company_name",
     "normalize_person_name",
     "optimize_audit_allocation",
